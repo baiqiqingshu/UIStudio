@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { version } from '../package.json'
 import {
   FishboneDiagram,
   fishboneThemes,
@@ -533,7 +534,7 @@ function openExport() {
         <button @click="openLibraryTemplates">探索示例模板 <ArrowUpRight :size="14" /></button>
       </div>
       <div class="sidebar-bottom">
-        <span class="vue-logo">V</span><span>为 Vue 3 而构建<small>开源组件 · v1.3.0</small></span
+        <span class="vue-logo">V</span><span>为 Vue 3 而构建<small>开源组件 · v{{ version }}</small></span
         ><button class="icon-button" aria-label="查看集成帮助" @click="openLibraryDocs">
           <CircleHelp :size="17" />
         </button>
@@ -561,7 +562,7 @@ function openExport() {
             <option value="fishbone">鱼骨图工作台</option>
             <option value="flowchart">流程图工作台</option>
           </select>
-          <span class="version-tag">v1.3.0</span
+          <span class="version-tag">v{{ version }}</span
           ><button class="text-button" @click="openLibraryDocs">
             <BookOpen :size="16" />开发文档 <ArrowUpRight :size="13" />
           </button>

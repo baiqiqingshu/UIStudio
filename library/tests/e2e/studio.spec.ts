@@ -229,7 +229,7 @@ test('fish heads blend pale fills with gills and reference silhouettes and rende
   await page.getByLabel('鱼头造型', { exact: true }).selectOption('slim')
   await expect(head.locator('[data-feature="mouth"]')).toHaveAttribute('stroke-linecap', 'round')
   await expect(head.locator('[data-feature="gill"]')).toHaveCount(1)
-  const preview = await readFile(new URL('../../docs/head-styles.svg', import.meta.url), 'utf8')
+  const preview = await readFile(new URL('../../../docs/head-styles.svg', import.meta.url), 'utf8')
   await page.setContent(preview)
   await page.locator('body > svg').screenshot({ path: testInfo.outputPath('head-styles.png') })
 })

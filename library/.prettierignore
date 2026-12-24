@@ -1,8 +1,8 @@
 node_modules/
+temp/
 dist/
 coverage/
 test-results/
 playwright-report/
 package-lock.json
 *.tgz
-.agents/skills/frontend-library-studio/index.html

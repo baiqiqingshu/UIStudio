@@ -1,4 +1,5 @@
 node_modules/
+/library/temp/
 dist/
 !/dist/
 /dist/*

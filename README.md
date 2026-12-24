@@ -10,21 +10,33 @@
 
 ## 开发工作台
 
-在仓库根目录使用 Node.js 22.12+ 和 npm：
+使用 Node.js 22.12+ 和 npm。`library/` 与 `demo/` 各自安装依赖。首次开发从仓库根目录开始，先构建库，再安装工作台：
 
 ```sh
+cd library
 npm ci
-npm run dev          # http://127.0.0.1:5173，使用已构建的库
-npm run build:lib    # 改动库源码后刷新 dist/fishbone
-npm run build:demo   # 单独构建工作台，输出 demo/web/dist
-npm run build:skill  # 用当前成品库和 skill 里的 Vue 文件生成离线 HTML
-npm run build        # 依次构建三者
-npm run check        # 构建、类型检查、现有单元检查及 ESM/CJS/SSR 验证
-npx playwright install chromium
-npm run test:e2e     # 工作台浏览器检查
+npm run build        # 仅构建库，输出到仓库根目录的 dist/fishbone
+
+cd ../demo
+npm ci
+npm run typecheck
+npm run build        # 构建工作台，输出到 demo/dist
+npm run dev          # http://127.0.0.1:5173
 ```
 
-工作台以 `file:../../dist/fishbone` 消费成品；不使用源码别名。开发库时先运行 `npm run build:lib`，再刷新工作台。单 HTML 由脚本生成，请编辑 skill 的 `assets/*.vue`，不要手改打包结果。
+工作台以 `file:../dist/fishbone` 消费成品，不使用源码别名。修改 `library/packages/fishbone/` 后，在 `library/` 下重新运行 `npm run build`，再刷新工作台。
+
+以下命令均在 `library/` 下执行。运行浏览器检查前需已在 `demo/` 安装依赖：
+
+```sh
+npm run build:skill  # 用当前成品库和技能中的 Vue 文件生成离线 HTML
+npm run pack:lib     # 将成品库打包到仓库根目录的 dist/
+npm run check        # 构建库和技能，执行库类型检查、单元检查及 ESM/CJS/SSR 验证
+npx playwright install chromium
+npm run test:e2e     # 自动启动 ../demo 并执行浏览器检查
+```
+
+离线 HTML 由脚本生成，请编辑 `.agents/skills/frontend-library-studio/assets/*.vue`，不要手改打包结果。
 
 ![演示工作台](docs/preview.png)
 
@@ -54,10 +66,10 @@ npm run test:e2e     # 工作台浏览器检查
 
 ## 在其他 Vue 项目中安装
 
-运行 `npm run pack:lib` 会在 `dist/` 下生成安装包，不会写入仓库根目录。也可直接使用发布附件。将安装包放到使用方的项目根目录后运行：
+在 `library/` 下构建库后运行 `npm run pack:lib`，从仓库根目录的 `dist/` 取安装包。也可直接使用发布附件。将安装包放到使用方的项目根目录后运行：
 
 ```sh
-npm install ./ui-studio-fishbone-1.3.0.tgz
+npm install ./ui-studio-fishbone-1.3.1.tgz
 ```
 
 需要 Vue `^3.5.0`。包内有 ESM、CommonJS、TypeScript 声明及浏览器全局脚本 `fishbone.global.js`。Vue 是 peer dependency，库本身不打包 Vue，无需额外引入 CSS。原生页面先引入 Vue 3 完整全局版，再加载 `fishbone.global.js`，导出位于 `window.FishboneVue`。推荐写法是 Vue 单文件组件：
@@ -211,20 +223,20 @@ const blob = await exportSvgImage(svg, { format: 'webp', quality: 0.9 })
 
 ## 目录与根文件
 
-源码、成品和工作台分目录维护，开发时共用 npm 工作区。工作台依赖成品包，不直接导入库源码。把工作台单独取出时，需保留相对位置的成品目录，或改为安装发布包。
+`library/` 和 `demo/` 是独立的 npm 项目，各自维护 `package.json` 和 `package-lock.json`。把工作台单独取出时，需保留相对位置的成品目录，或改为安装发布包。
 
 | 目录                                      | 用途                                                    |
 | ----------------------------------------- | ------------------------------------------------------- |
-| `packages/fishbone/`                      | 图表库源码、类型、Schema 和独立构建配置                 |
+| `library/packages/fishbone/`              | 图表库源码、类型、Schema 和独立构建配置                 |
 | `dist/fishbone/`                          | 可单独交付的库，含模块、浏览器脚本、类型声明和包说明    |
-| `demo/web/`                               | 工作台；`demo/web/dist/` 是工作台的网页构建结果，不是库 |
+| `demo/`                                   | 工作台；`demo/dist/` 是工作台的网页构建结果，不是库     |
 | `.agents/skills/frontend-library-studio/` | Agent 接入说明、可复用 Vue 面板和离线单 HTML            |
-| `scripts/`                                | 生成离线示例和鱼头预览，验证成品包                      |
-| `tests/`                                  | 现有单元与浏览器检查                                    |
+| `library/scripts/`                        | 生成离线示例和鱼头预览，验证成品包                      |
+| `library/tests/`                          | 现有单元与浏览器检查                                    |
 | `docs/`                                   | 实施说明、数据格式和预览图                              |
 | `.github/workflows/`                      | 推送或发起 PR 时自动检查                                |
 
-根目录的 `package.json` 统一命令和工作区，`package-lock.json` 锁定依赖。`tsconfig.json`、`vitest.config.ts`、`playwright.config.ts` 分别配置全仓类型检查、单元检查和浏览器检查。`.prettierrc.json` 和 `.prettierignore` 控制格式化，`.gitattributes` 和 `.gitignore` 控制 Git 文件属性和忽略规则。`README.md` 为使用入口，`LICENSE` 为项目许可。
+CI 先在 `library/` 安装依赖并运行 `npm run check`，再在 `demo/` 安装依赖、构建并检查类型，最后回到 `library/` 执行浏览器检查。
 
 本地 `node_modules/`、`test-results/` 和 `*.tgz` 不随 Git 交付。运行工作台或离线示例不需要本地保留安装包。
 

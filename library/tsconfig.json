@@ -10,15 +10,17 @@
     "resolveJsonModule": true,
     "allowImportingTsExtensions": true,
     "noEmit": true,
-    "types": ["vite/client", "node"]
+    "types": ["vite/client", "node"],
+    "paths": {
+      "vue": ["./node_modules/vue"],
+      "@ui-studio/fishbone": ["./packages/fishbone/src/index.ts"]
+    }
   },
   "include": [
     "packages/**/*.ts",
     "packages/**/*.vue",
-    "demo/web/**/*.ts",
-    "demo/web/**/*.vue",
     "tests/**/*.ts",
-    ".agents/skills/frontend-library-studio/assets/**/*.vue",
+    "../.agents/skills/frontend-library-studio/assets/**/*.vue",
     "*.ts"
   ]
 }

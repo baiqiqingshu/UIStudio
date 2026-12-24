@@ -1,5 +1,7 @@
 import { writeFile } from 'node:fs/promises'
-import { renderFishboneSvg, layoutFishbone } from '../dist/fishbone/fishbone.js'
+import { loadPackage } from './load-package.mjs'
+
+const { renderFishboneSvg, layoutFishbone } = (await loadPackage()).esm
 
 const choices = [
   {
@@ -62,7 +64,7 @@ const cards = choices
   })
   .join('')
 await writeFile(
-  new URL('../docs/head-styles.svg', import.meta.url),
+  new URL('../../docs/head-styles.svg', import.meta.url),
   `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="${boardHeight}" viewBox="0 0 900 ${boardHeight}" font-family="Microsoft YaHei, sans-serif"><rect width="900" height="${boardHeight}" fill="#f5f8f9"/>${cards}</svg>`
 )
 console.log('Generated docs/head-styles.svg')

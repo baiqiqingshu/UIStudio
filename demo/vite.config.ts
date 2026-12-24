@@ -5,5 +5,9 @@ export default defineConfig({
   base: './',
   plugins: [vue()],
   resolve: { dedupe: ['vue'] },
-  server: { port: 5173, strictPort: true }
+  server: {
+    port: 5173,
+    strictPort: true,
+    fs: { allow: ['.', '../dist/fishbone'] }
+  }
 })

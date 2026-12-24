@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict'
-import { createRequire } from 'node:module'
+import { loadPackage } from './load-package.mjs'
 import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
-const require = createRequire(import.meta.url)
-const esm = await import('../dist/fishbone/fishbone.js')
-const cjs = require('../dist/fishbone/fishbone.cjs')
+const { esm, cjs } = await loadPackage()
 const data = { label: '独立包验证', children: [{ label: '原因', children: [{ label: '根因' }] }] }
 for (const library of [esm, cjs]) {
   assert.equal(typeof library.default.install, 'function')

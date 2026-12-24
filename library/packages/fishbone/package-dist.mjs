@@ -1,6 +1,6 @@
 import { cp, readFile, writeFile } from 'node:fs/promises'
 const root = new URL('./', import.meta.url)
-const out = new URL('../../dist/fishbone/', root)
+const out = new URL('../../../dist/fishbone/', root)
 const { version, type, description, license, peerDependencies } = JSON.parse(
   await readFile(new URL('package.json', root), 'utf8')
 )

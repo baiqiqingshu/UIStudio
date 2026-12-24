@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { flowExamples } from '../demo/web/src/flowExamples'
+import { flowExamples } from './flowExamples'
 import { validateFlowchart } from '../packages/fishbone/src/flowchart/validate'
 import { layoutFlowchart } from '../packages/fishbone/src/flowchart/layout'
 import { renderFlowchartSvg } from '../packages/fishbone/src/flowchart/svg'
