@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { ChevronDown, ChevronRight, Plus, X } from '@lucide/vue'
-import { TREE_LIMITS, type FishboneNode } from '@ui-studio/fishbone'
+import { TREE_LIMITS, type FishboneNode } from '@ui-studio/vue-diagrams'
 defineOptions({ name: 'TreeEditor' })
 const props = defineProps<{ node: FishboneNode; path: number[]; depth?: number }>()
 const emit = defineEmits<{

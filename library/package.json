@@ -1,6 +1,6 @@
 {
   "name": "frontend-library-studio",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -8,9 +8,9 @@
   ],
   "scripts": {
     "build": "npm run build:lib",
-    "build:lib": "npm run build -w @frontend-library-studio/fishbone-source",
+    "build:lib": "npm run build -w @frontend-library-studio/vue-diagrams-source",
     "build:skill": "node scripts/build-skill.mjs",
-    "pack:lib": "npm pack ../dist/fishbone --pack-destination ../dist",
+    "pack:lib": "npm pack ../dist/vue-diagrams --pack-destination ../dist",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:e2e": "playwright test",

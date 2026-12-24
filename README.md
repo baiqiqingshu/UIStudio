@@ -1,12 +1,14 @@
 # Frontend Library Studio
 
-前端库工作室。Vue 3 鱼骨图与流程图支持交互预览、结构化数据、纯 SVG 渲染和图片导出。项目更名不改变消费端包名 `@ui-studio/fishbone`。
+前端库工作室。Vue 3 鱼骨图与流程图支持交互预览、结构化数据、纯 SVG 渲染和图片导出。
+
+**升级到 1.4.0**：旧用户需将项目依赖和导入语句中的 `@ui-studio/fishbone` 改为 `@ui-studio/vue-diagrams`。
 
 - **想直接体验或复制代码**：下载并打开 [skill 内的单文件示例](.agents/skills/frontend-library-studio/index.html)。Vue 和图表库都已内联，离线可用。
 - **接入已有 Vue 项目**：优先使用 [Vue 样式面板](.agents/skills/frontend-library-studio/assets/FishboneStylePanel.vue) 和 [完整示例](.agents/skills/frontend-library-studio/assets/FishboneExample.vue)，无需重新制作背景、鱼头、线条等设置界面。[Agent 接入指引](.agents/skills/frontend-library-studio/SKILL.md)。
-- **只要库**：取 [dist/fishbone](dist/fishbone) 或安装发行版的 `.tgz`。不依赖工作台或源码目录。
+- **只要库**：取 [dist/vue-diagrams](dist/vue-diagrams) 或安装发行版的 `.tgz`。不依赖工作台或源码目录。
 
-[实施与交付说明](docs/frontend-library-studio-1.3.md)
+[更名与接入说明](docs/vue-diagrams.md) · [工程目录与命令](docs/project-layout.md)
 
 ## 开发工作台
 
@@ -15,7 +17,7 @@
 ```sh
 cd library
 npm ci
-npm run build        # 仅构建库，输出到仓库根目录的 dist/fishbone
+npm run build        # 仅构建库，输出到仓库根目录的 dist/vue-diagrams
 
 cd ../demo
 npm ci
@@ -24,7 +26,7 @@ npm run build        # 构建工作台，输出到 demo/dist
 npm run dev          # http://127.0.0.1:5173
 ```
 
-工作台以 `file:../dist/fishbone` 消费成品，不使用源码别名。修改 `library/packages/fishbone/` 后，在 `library/` 下重新运行 `npm run build`，再刷新工作台。
+工作台以 `file:../dist/vue-diagrams` 消费成品，不使用源码别名。修改 `library/packages/vue-diagrams/` 后，在 `library/` 下重新运行 `npm run build`，再刷新工作台。
 
 以下命令均在 `library/` 下执行。运行浏览器检查前需已在 `demo/` 安装依赖：
 
@@ -50,7 +52,7 @@ npm run test:e2e     # 自动启动 ../demo 并执行浏览器检查
 
 直接访问 http://127.0.0.1:5173/#flowchart ，或使用顶部图表选择器 / 左侧入口切换。
 
-流程图接口详见 [结构化数据 v1 与 Vue 接入](docs/flowchart-data.md)，机读格式为 [JSON Schema](dist/fishbone/schema/flowchart.schema.json)。`FlowchartDiagram`、`renderFlowchartSvg` 和 `layoutFlowchart` 均从 `@ui-studio/fishbone` 导出。
+流程图接口详见 [结构化数据 v1 与 Vue 接入](docs/flowchart-data.md)，机读格式为 [JSON Schema](dist/vue-diagrams/schema/flowchart.schema.json)。`FlowchartDiagram`、`renderFlowchartSvg` 和 `layoutFlowchart` 均从 `@ui-studio/vue-diagrams` 导出。
 
 ![流程图工作台](docs/flowchart-preview.png)
 
@@ -69,16 +71,16 @@ npm run test:e2e     # 自动启动 ../demo 并执行浏览器检查
 在 `library/` 下构建库后运行 `npm run pack:lib`，从仓库根目录的 `dist/` 取安装包。也可直接使用发布附件。将安装包放到使用方的项目根目录后运行：
 
 ```sh
-npm install ./ui-studio-fishbone-1.3.1.tgz
+npm install ./ui-studio-vue-diagrams-1.4.0.tgz
 ```
 
-需要 Vue `^3.5.0`。包内有 ESM、CommonJS、TypeScript 声明及浏览器全局脚本 `fishbone.global.js`。Vue 是 peer dependency，库本身不打包 Vue，无需额外引入 CSS。原生页面先引入 Vue 3 完整全局版，再加载 `fishbone.global.js`，导出位于 `window.FishboneVue`。推荐写法是 Vue 单文件组件：
+需要 Vue `^3.5.0`。包内有 ESM、CommonJS、TypeScript 声明及浏览器全局脚本。Vue 是 peer dependency，库本身不打包 Vue，无需额外引入 CSS。原生页面先引入 Vue 3 完整全局版，再加载 `dist/vue-diagrams/vue-diagrams.global.js`，导出位于 `window.UIStudioVueDiagrams`。推荐写法是 Vue 单文件组件：
 
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue'
-import { FishboneDiagram } from '@ui-studio/fishbone'
-import type { FishboneNode, FishboneHandle } from '@ui-studio/fishbone'
+import { FishboneDiagram } from '@ui-studio/vue-diagrams'
+import type { FishboneNode, FishboneHandle } from '@ui-studio/vue-diagrams'
 
 const diagram = ref<FishboneHandle | null>(null)
 const data: FishboneNode = {
@@ -108,8 +110,8 @@ async function save() {
 全局安装：
 
 ```ts
-import FishbonePlugin from '@ui-studio/fishbone'
-app.use(FishbonePlugin)
+import VueDiagrams from '@ui-studio/vue-diagrams'
+app.use(VueDiagrams)
 ```
 
 ## 组件 API
@@ -203,7 +205,7 @@ interface FishboneTheme {
 ## 独立渲染与服务端
 
 ```ts
-import { renderFishboneSvg, validateTree, exportSvgImage } from '@ui-studio/fishbone'
+import { renderFishboneSvg, validateTree, exportSvgImage } from '@ui-studio/vue-diagrams'
 
 validateTree(data)
 const svg = renderFishboneSvg(data, 'forest', { fontSize: 16 })
@@ -227,8 +229,8 @@ const blob = await exportSvgImage(svg, { format: 'webp', quality: 0.9 })
 
 | 目录                                      | 用途                                                    |
 | ----------------------------------------- | ------------------------------------------------------- |
-| `library/packages/fishbone/`              | 图表库源码、类型、Schema 和独立构建配置                 |
-| `dist/fishbone/`                          | 可单独交付的库，含模块、浏览器脚本、类型声明和包说明    |
+| `library/packages/vue-diagrams/`          | 图表库源码、类型、Schema 和独立构建配置                 |
+| `dist/vue-diagrams/`                      | 可单独交付的库，含模块、浏览器脚本、类型声明和包说明    |
 | `demo/`                                   | 工作台；`demo/dist/` 是工作台的网页构建结果，不是库     |
 | `.agents/skills/frontend-library-studio/` | Agent 接入说明、可复用 Vue 面板和离线单 HTML            |
 | `library/scripts/`                        | 生成离线示例和鱼头预览，验证成品包                      |

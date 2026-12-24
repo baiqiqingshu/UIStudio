@@ -1,6 +1,6 @@
 ---
 name: frontend-library-studio
-description: "在 Vue 3 中接入 @ui-studio/fishbone 鱼骨图（因果图、石川图）或分区流程图，复用样式控制面板，离线预览、复制 Vue 代码、缩放与导出图片。Use for Vue fishbone / Ishikawa diagrams, regional flowcharts, style controls, offline preview, SFC integration and SVG/PNG export with Frontend Library Studio."
+description: "在 Vue 3 中接入 @ui-studio/vue-diagrams 鱼骨图（因果图、石川图）或分区流程图，复用样式控制面板，离线预览、复制 Vue 代码、缩放与导出图片。Use for Vue fishbone / Ishikawa diagrams, regional flowcharts, style controls, offline preview, SFC integration and SVG/PNG export with Frontend Library Studio."
 ---
 
 # 接入鱼骨图与流程图
@@ -10,7 +10,7 @@ description: "在 Vue 3 中接入 @ui-studio/fishbone 鱼骨图（因果图、�
 ## 预览与安装
 
 1. 双击本技能目录的 [index.html](./index.html)，无需服务器或网络。编辑示例标题、调整样式后，点「复制 Vue 代码」得到含当前数据和样式的独立 `.vue` 文件。「复制样式配置」输出 `{ preset, theme }` JSON；也可复制面板源码、数据 JSON、SVG 或下载 SVG / PNG。
-2. 先找随技能或发布附件提供的 `ui-studio-fishbone-1.3.1.tgz`。若只有 [Frontend Library Studio](https://github.com/baiqiqingshu/UIStudio) 仓库，在 `library/` 下依次执行 `npm ci`、`npm run build` 和 `npm run pack:lib`，从仓库根目录的 `dist/` 取安装包。把安装包放到已有 Vue 项目根目录，运行 `npm install ./ui-studio-fishbone-1.3.1.tgz`。项目需有 `vue@^3.5.0`；不要假设组件包已发布到公共注册表。
+2. 先找随技能或发布附件提供的 `ui-studio-vue-diagrams-1.4.0.tgz`。若只有 [Frontend Library Studio](https://github.com/baiqiqingshu/UIStudio) 仓库，在 `library/` 下依次执行 `npm ci`、`npm run build` 和 `npm run pack:lib`，从仓库根目录的 `dist/` 取安装包。把安装包放到已有 Vue 项目根目录，运行 `npm install ./ui-studio-vue-diagrams-1.4.0.tgz`。项目需有 `vue@^3.5.0`；不要假设组件包已发布到公共注册表。
 3. 只展示图时直接粘贴复制的组件。需要样式控制时，点「复制带面板示例」得到带双向绑定的 Vue 宿主，再用「复制面板源码」将 [FishboneStylePanel.vue](./assets/FishboneStylePanel.vue) 放在宿主同目录。要完整的预览、复制和下载按钮，可直接使用 [FishboneExample.vue](./assets/FishboneExample.vue) 作为宿主。
 
 ## 推荐写法：宿主持有状态，面板双向绑定
@@ -24,7 +24,7 @@ import {
   type FishboneNode,
   type FishbonePreset,
   type FishboneTheme
-} from '@ui-studio/fishbone'
+} from '@ui-studio/vue-diagrams'
 import FishboneStylePanel from './FishboneStylePanel.vue'
 
 const diagram = useTemplateRef<FishboneHandle>('diagram')
@@ -71,7 +71,7 @@ function zoom(delta: number) {
 
 ```vue
 <script setup lang="ts">
-import { FlowchartDiagram, type FlowchartData } from '@ui-studio/fishbone'
+import { FlowchartDiagram, type FlowchartData } from '@ui-studio/vue-diagrams'
 
 const flow: FlowchartData = {
   version: 1,
@@ -96,4 +96,4 @@ const flow: FlowchartData = {
 
 - 两种图实例都提供 `getSvg()`、`exportImage({ format })`（返回 `Promise<Blob>`）和 `download({ format })`。支持 `svg`、`png`、`jpeg`、`webp`；位图倍率 0.1–4，单边最多 16384 像素、总计最多 3200 万像素。超限时减小倍率或用 SVG。
 - SSR 直接调用 `renderFishboneSvg(data, preset, theme)` 或 `renderFlowchartSvg(flow, preset, theme, options)` 得到 SVG 字符串，传实际值而非 `ref`。位图、下载和剪贴板操作留在浏览器。
-- 仅无打包工具的旧页面才考虑原生 script：先加载 Vue 3.5 全局版，再加载 `dist/fishbone/fishbone.global.js`（`Vue` → `FishboneVue`）。不要为此另写一份 HTML 示例。
+- 仅无打包工具的旧页面才考虑原生 script：先加载 Vue 3.5 全局版，再加载 `dist/vue-diagrams/vue-diagrams.global.js`（`Vue` → `UIStudioVueDiagrams`）。不要为此另写一份 HTML 示例。

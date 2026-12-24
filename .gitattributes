@@ -1,5 +1,5 @@
 * text=auto eol=lf
 *.png binary
 *.tgz binary
-/dist/fishbone/** linguist-generated=true
+/dist/vue-diagrams/** linguist-generated=true
 /.agents/skills/frontend-library-studio/index.html linguist-generated=true

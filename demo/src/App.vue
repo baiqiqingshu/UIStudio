@@ -15,7 +15,7 @@ import {
   type FishboneTheme,
   type FishboneHandle,
   type ImageFormat
-} from '@ui-studio/fishbone'
+} from '@ui-studio/vue-diagrams'
 import {
   ArrowDownToLine,
   ArrowUpRight,
@@ -444,8 +444,8 @@ function downloadData() {
 }
 const integrationCode = `<script setup lang="ts">
 import { ref } from 'vue'
-import { FishboneDiagram } from '@ui-studio/fishbone'
-import type { FishboneHandle, FishboneTheme } from '@ui-studio/fishbone'
+import { FishboneDiagram } from '@ui-studio/vue-diagrams'
+import type { FishboneHandle, FishboneTheme } from '@ui-studio/vue-diagrams'
 
 const diagram = ref<FishboneHandle | null>(null)
 const data = {
@@ -1141,7 +1141,7 @@ function openExport() {
           </button>
         </div>
         <div class="docs-package">
-          <Code2 :size="16" /><code>@ui-studio/fishbone</code><span>Vue 3.5+ · TypeScript</span>
+          <Code2 :size="16" /><code>@ui-studio/vue-diagrams</code><span>Vue 3.5+ · TypeScript</span>
         </div>
         <pre><code>{{ integrationCode }}</code></pre>
         <div class="docs-bottom">

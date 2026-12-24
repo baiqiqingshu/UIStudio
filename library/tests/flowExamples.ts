@@ -1,4 +1,4 @@
-import type { FlowchartData } from '../packages/fishbone/src/flowchart/types'
+import type { FlowchartData } from '../packages/vue-diagrams/src/flowchart/types'
 export const flowExamples: { name: string; description: string; data: FlowchartData }[] = [
   {
     name: '采购审批流程',

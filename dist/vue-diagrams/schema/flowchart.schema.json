@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:fishbone:flowchart:v1",
+  "$id": "urn:vue-diagrams:flowchart:v1",
   "title": "FlowchartData v1",
   "type": "object",
   "required": ["version", "nodes", "edges"],

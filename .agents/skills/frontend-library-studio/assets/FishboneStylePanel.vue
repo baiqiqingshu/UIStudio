@@ -6,7 +6,7 @@ import {
   type FishboneAppearance,
   type FishbonePreset,
   type FishboneTheme
-} from '@ui-studio/fishbone'
+} from '@ui-studio/vue-diagrams'
 
 const preset = defineModel<FishbonePreset>('preset', { required: true })
 const theme = defineModel<Partial<FishboneTheme>>('theme', { required: true })

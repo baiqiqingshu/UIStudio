@@ -13,7 +13,7 @@
     "types": ["vite/client", "node"],
     "paths": {
       "vue": ["./node_modules/vue"],
-      "@ui-studio/fishbone": ["./packages/fishbone/src/index.ts"]
+      "@ui-studio/vue-diagrams": ["./packages/vue-diagrams/src/index.ts"]
     }
   },
   "include": [

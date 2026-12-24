@@ -8,7 +8,7 @@ import {
   type FishbonePreset,
   type FishboneTheme,
   type FishboneView
-} from '@ui-studio/fishbone'
+} from '@ui-studio/vue-diagrams'
 import FishboneStylePanel from './FishboneStylePanel.vue'
 import panelSource from './FishboneStylePanel.vue?raw'
 
@@ -97,7 +97,7 @@ import {
   type FishboneNode,
   type FishbonePreset,
   type FishboneTheme
-} from '@ui-studio/fishbone'
+} from '@ui-studio/vue-diagrams'
 ${panelImport}
 const data: FishboneNode = ${scriptValue(data.value)}
 const preset = ref<FishbonePreset>(${scriptValue(preset.value)})

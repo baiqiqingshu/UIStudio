@@ -1,14 +1,14 @@
-# @ui-studio/fishbone
+# @ui-studio/vue-diagrams
 
-Frontend Library Studio 的 Vue 3 图表库。鱼骨图提供九套预设和 PNG / JPEG / WebP / SVG 导出。`@ui-studio/fishbone` 包名保持兼容，安装 `.tgz` 后按下例使用。
+Frontend Library Studio 的 Vue 3 图表库。鱼骨图提供九套预设和 PNG / JPEG / WebP / SVG 导出。安装 `ui-studio-vue-diagrams-1.4.0.tgz` 后按下例使用。
 
-v1.1 同时提供 `FlowchartDiagram`，支持活动 / 判断、区域分组、正交箭头连线、按连接优化的自动布局与多列分拆。输入格式为 `{ version: 1, nodes, regions?, edges }`。完整数据接口文档见仓库 `docs/flowchart-data.md`，包内 `schema/flowchart.schema.json` 提供 JSON Schema，可通过 `@ui-studio/fishbone/schema` 访问。
+同时提供 `FlowchartDiagram`，支持活动 / 判断、区域分组、正交箭头连线、按连接优化的自动布局与多列分拆。输入格式为 `{ version: 1, nodes, regions?, edges }`。完整数据接口文档见仓库 `docs/flowchart-data.md`，包内 `schema/flowchart.schema.json` 提供 JSON Schema，可通过 `@ui-studio/vue-diagrams/schema` 访问。
 
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue'
-import { FlowchartDiagram } from '@ui-studio/fishbone'
-import type { FlowchartData, FlowchartHandle } from '@ui-studio/fishbone'
+import { FlowchartDiagram } from '@ui-studio/vue-diagrams'
+import type { FlowchartData, FlowchartHandle } from '@ui-studio/vue-diagrams'
 const chart = ref<FlowchartHandle | null>(null)
 const flowData: FlowchartData = {
   version: 1,
@@ -46,7 +46,7 @@ const flowData: FlowchartData = {
 ```vue
 <script setup>
 import { ref } from 'vue'
-import { FishboneDiagram } from '@ui-studio/fishbone'
+import { FishboneDiagram } from '@ui-studio/vue-diagrams'
 const diagram = ref(null)
 const data = {
   label: '项目延期',
@@ -67,7 +67,7 @@ const data = {
 </template>
 ```
 
-Vue `^3.5.0`，无需引入 CSS。支持 ESM、CommonJS、类型声明和浏览器脚本 `fishbone.global.js`（先加载提供 `Vue` 的全局脚本，库暴露 `FishboneVue`）。
+Vue `^3.5.0`，无需引入 CSS。支持 ESM、CommonJS、类型声明和浏览器脚本 `vue-diagrams.global.js`（先加载提供 `Vue` 的全局脚本，库暴露 `UIStudioVueDiagrams`）。
 
 鱼骨图必传 `data: FishboneNode`，支持 `preset`、`theme: Partial<FishboneTheme>` 和 `interactive`。预设有 `ocean`（默认）、`classic`、`forest`、`sunset`、`midnight`，另有工业工艺图 `industrial`、黑白印刷 `print`、黑白鱼骨 `ink`、质量报告 `report`；后四种仅适用于鱼骨图。同层默认等色，显式设置多色 `branchColors` 才会循环分色。
 

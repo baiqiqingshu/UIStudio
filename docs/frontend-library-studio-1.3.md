@@ -1,5 +1,7 @@
 # Frontend Library Studio 1.3 实施方案
 
+> 历史版本记录。1.4.0 起请参阅 [Vue Diagrams 更名说明](vue-diagrams.md) 和 [当前工程命令](project-layout.md)。
+
 实施前依据：当前仓库的 Vue 源码、Vite 配置、包清单和发布脚本。项目英文名为 Frontend Library Studio，保留 `@ui-studio/fishbone` 的消费端导入名和工作台的本地存储键，避免已有集成或数据失效。
 
 ## 目录与交付

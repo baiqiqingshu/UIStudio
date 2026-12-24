@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
-import FishboneDiagram from '../packages/fishbone/src/FishboneDiagram.vue'
-import { validateTree, TREE_LIMITS } from '../packages/fishbone/src/tree'
-import { layoutFishbone, wrapLabel, textWidth } from '../packages/fishbone/src/layout'
-import { renderFishboneSvg } from '../packages/fishbone/src/svg'
-import { fishboneThemes, resolveTheme } from '../packages/fishbone/src/themes'
-import { exportSvgImage } from '../packages/fishbone/src/export'
-import { fishboneAppearanceOptions, bonePoint } from '../packages/fishbone/src/appearance'
-import type { FishboneNode, FishbonePreset, FishboneAppearance } from '../packages/fishbone/src/types'
+import FishboneDiagram from '../packages/vue-diagrams/src/FishboneDiagram.vue'
+import { validateTree, TREE_LIMITS } from '../packages/vue-diagrams/src/tree'
+import { layoutFishbone, wrapLabel, textWidth } from '../packages/vue-diagrams/src/layout'
+import { renderFishboneSvg } from '../packages/vue-diagrams/src/svg'
+import { fishboneThemes, resolveTheme } from '../packages/vue-diagrams/src/themes'
+import { exportSvgImage } from '../packages/vue-diagrams/src/export'
+import { fishboneAppearanceOptions, bonePoint } from '../packages/vue-diagrams/src/appearance'
+import type {
+  FishboneNode,
+  FishbonePreset,
+  FishboneAppearance
+} from '../packages/vue-diagrams/src/types'
 
 const data: FishboneNode = {
   label: '项目延期',

@@ -14,7 +14,7 @@ import {
   type FlowchartLayoutOptions,
   type FlowchartNodeType,
   type ImageFormat
-} from '@ui-studio/fishbone'
+} from '@ui-studio/vue-diagrams'
 import {
   ArrowDownToLine,
   ArrowUpRight,
@@ -387,8 +387,8 @@ async function fullscreen() {
 }
 const code = `<script setup lang="ts">
 import { ref } from 'vue'
-import { FlowchartDiagram } from '@ui-studio/fishbone'
-import type { FlowchartData, FlowchartHandle } from '@ui-studio/fishbone'
+import { FlowchartDiagram } from '@ui-studio/vue-diagrams'
+import type { FlowchartData, FlowchartHandle } from '@ui-studio/vue-diagrams'
 const diagram = ref<FlowchartHandle | null>(null)
 const data: FlowchartData = {
   version: 1,

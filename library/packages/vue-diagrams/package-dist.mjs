@@ -1,22 +1,22 @@
 import { cp, readFile, writeFile } from 'node:fs/promises'
 const root = new URL('./', import.meta.url)
-const out = new URL('../../../dist/fishbone/', root)
+const out = new URL('../../../dist/vue-diagrams/', root)
 const { version, type, description, license, peerDependencies } = JSON.parse(
   await readFile(new URL('package.json', root), 'utf8')
 )
 const manifest = {
-  name: '@ui-studio/fishbone',
+  name: '@ui-studio/vue-diagrams',
   version,
   type,
   description,
   license,
-  main: './fishbone.cjs',
-  module: './fishbone.js',
+  main: './vue-diagrams.cjs',
+  module: './vue-diagrams.js',
   types: './index.d.ts',
-  unpkg: './fishbone.global.js',
-  jsdelivr: './fishbone.global.js',
+  unpkg: './vue-diagrams.global.js',
+  jsdelivr: './vue-diagrams.global.js',
   exports: {
-    '.': { types: './index.d.ts', import: './fishbone.js', require: './fishbone.cjs' },
+    '.': { types: './index.d.ts', import: './vue-diagrams.js', require: './vue-diagrams.cjs' },
     './schema': './schema/flowchart.schema.json'
   },
   sideEffects: false,

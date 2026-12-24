@@ -1,17 +1,17 @@
 import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { flowExamples } from './flowExamples'
-import { validateFlowchart } from '../packages/fishbone/src/flowchart/validate'
-import { layoutFlowchart } from '../packages/fishbone/src/flowchart/layout'
-import { renderFlowchartSvg } from '../packages/fishbone/src/flowchart/svg'
-import { segmentHitsBox } from '../packages/fishbone/src/flowchart/router'
+import { validateFlowchart } from '../packages/vue-diagrams/src/flowchart/validate'
+import { layoutFlowchart } from '../packages/vue-diagrams/src/flowchart/layout'
+import { renderFlowchartSvg } from '../packages/vue-diagrams/src/flowchart/svg'
+import { segmentHitsBox } from '../packages/vue-diagrams/src/flowchart/router'
 import {
   resolveFlowchartOptions,
   resolveFlowchartTheme,
   flowchartThemes
-} from '../packages/fishbone/src/flowchart/themes'
-import FlowchartDiagram from '../packages/fishbone/src/FlowchartDiagram.vue'
-import type { FlowchartData, FlowchartPreset } from '../packages/fishbone/src/flowchart/types'
+} from '../packages/vue-diagrams/src/flowchart/themes'
+import FlowchartDiagram from '../packages/vue-diagrams/src/FlowchartDiagram.vue'
+import type { FlowchartData, FlowchartPreset } from '../packages/vue-diagrams/src/flowchart/types'
 
 describe('flowchart contract and layout', () => {
   it.each(flowExamples)(
