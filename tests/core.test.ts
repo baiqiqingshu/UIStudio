@@ -35,7 +35,7 @@ describe('tree validation', () => {
     { label: '' },
     { label: '问题', children: {} },
     { label: '问题', children: [{ label: 3 }] },
-    { label: 'x'.repeat(121) }
+    { label: 'x'.repeat(TREE_LIMITS.headLabelLength + 1) }
   ])('rejects malformed input %j', (value) => {
     expect(() => validateTree(value)).toThrow()
   })
@@ -121,7 +121,7 @@ describe('layout and serialization', () => {
     expect(theme.fontSize).toBe(20)
     expect(theme.spineColor).toBe(fishboneThemes.ocean.spineColor)
     theme.branchColors.push('#654321')
-    expect(fishboneThemes.ocean.branchColors).toHaveLength(6)
+    expect(fishboneThemes.ocean.branchColors).toHaveLength(1)
     expect(() => resolveTheme('ocean', { branchColors: [] })).toThrow()
     expect(() => resolveTheme('ocean', { fontSize: NaN })).toThrow()
     expect(resolveTheme('ocean', { textColor: undefined }).textColor).toBe(

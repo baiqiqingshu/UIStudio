@@ -1,26 +1,32 @@
-# UI Studio
+# Frontend Library Studio
 
-前端组件库研发仓库（npm workspaces monorepo）。当前包含 Vue 3 鱼骨图、自动布局流程图组件库（`@ui-studio/fishbone`）及中文演示工作台（`apps/web`）。支持结构化数据、主题定制和 PNG / JPEG / WebP / SVG 下载。
+前端库工作室。Vue 3 鱼骨图与流程图支持交互预览、结构化数据、纯 SVG 渲染和图片导出。项目更名不改变消费端包名 `@ui-studio/fishbone`。
 
-![演示工作台](docs/preview.png)
+- **想直接体验或复制代码**：下载并打开 [skill 内的单文件示例](.agents/skills/frontend-library-studio/index.html)。Vue 和图表库都已内联，离线可用。
+- **接入已有 Vue 项目**：优先使用 [Vue 样式面板](.agents/skills/frontend-library-studio/assets/FishboneStylePanel.vue) 和 [完整示例](.agents/skills/frontend-library-studio/assets/FishboneExample.vue)，无需重新制作背景、鱼头、线条等设置界面。[Agent 接入指引](.agents/skills/frontend-library-studio/SKILL.md)。
+- **只要库**：取 [dist/fishbone](dist/fishbone) 或安装发行版的 `.tgz`。不依赖工作台或源码目录。
 
-## 快速开始
+[实施与交付说明](docs/frontend-library-studio-1.3.md)
 
-需要 Node.js **22.12+**（建议 Node.js 24 LTS）及 npm。
+## 开发工作台
 
-```powershell
-cd D:\WorkProject\UIStudio
-npm install
-npm run dev
-```
-
-打开 http://127.0.0.1:5173 。端口固定为 5173，如被占用先停止已有进程。
+在仓库根目录使用 Node.js 22.12+ 和 npm：
 
 ```sh
-npm run check        # 类型检查、单元测试、生产构建及独立包 ESM/CJS/SSR 验证
+npm ci
+npm run dev          # http://127.0.0.1:5173，使用已构建的库
+npm run build:lib    # 改动库源码后刷新 dist/fishbone
+npm run build:demo   # 单独构建工作台，输出 demo/web/dist
+npm run build:skill  # 用当前成品库和 skill 里的 Vue 文件生成离线 HTML
+npm run build        # 依次构建三者
+npm run check        # 构建、类型检查、现有单元检查及 ESM/CJS/SSR 验证
 npx playwright install chromium
-npm run test:e2e     # 实际浏览器：编辑、主题、存储、四种图片编码、移动端
+npm run test:e2e     # 工作台浏览器检查
 ```
+
+工作台以 `file:../../dist/fishbone` 消费成品；不使用源码别名。开发库时先运行 `npm run build:lib`，再刷新工作台。单 HTML 由脚本生成，请编辑 skill 的 `assets/*.vue`，不要手改打包结果。
+
+![演示工作台](docs/preview.png)
 
 ## Demo 功能
 
@@ -32,32 +38,29 @@ npm run test:e2e     # 实际浏览器：编辑、主题、存储、四种图片
 
 直接访问 http://127.0.0.1:5173/#flowchart ，或使用顶部图表选择器 / 左侧入口切换。
 
-流程图接口详见 [结构化数据 v1 与 Vue 接入](docs/flowchart-data.md)，机读格式为 [JSON Schema](packages/fishbone/schema/flowchart.schema.json)。`FlowchartDiagram`、`renderFlowchartSvg` 和 `layoutFlowchart` 均从 `@ui-studio/fishbone` 导出。
+流程图接口详见 [结构化数据 v1 与 Vue 接入](docs/flowchart-data.md)，机读格式为 [JSON Schema](dist/fishbone/schema/flowchart.schema.json)。`FlowchartDiagram`、`renderFlowchartSvg` 和 `layoutFlowchart` 均从 `@ui-studio/fishbone` 导出。
 
 ![流程图工作台](docs/flowchart-preview.png)
 
-原有鱼骨图能力：
+鱼骨图工作台：
 
 - 三组示例：产品质量分析（6M）、项目延期复盘、用户流失分析。
 - 结构编辑：修改名称（失焦后应用）、添加任意层子节点、删除节点、折叠分支。
 - JSON 编辑：粘贴或修改完整树结构，点击「应用数据」后校验。错误输入不会覆盖当前图表。
-- 五套主题及背景、主骨、文字、分支颜色、字体大小、线宽、圆角定制。
+- 九套鱼骨图主题，包含工艺图纸、黑白印刷、黑白鱼骨和质量报告。同级默认等色等权。
 - 画布缩放、全屏、数据概览、JSON 下载、图片导出倍率与质量设置。
 - 自动保存到当前浏览器的 localStorage，刷新后恢复；「重置示例」恢复选中的内置示例。
 - Vue 集成代码展示和复制；桌面及移动端响应式布局。
 
 ## 在其他 Vue 项目中安装
 
-包已按 npm 发布结构构建，目前为本地组件包，不需要发布到注册表即可集成：
+运行 `npm run pack:lib` 会在 `dist/` 下生成安装包，不会写入仓库根目录。也可直接使用发布附件。将安装包放到使用方的项目根目录后运行：
 
 ```sh
-npm run build -w @ui-studio/fishbone
-npm pack -w @ui-studio/fishbone
-# 在你的 Vue 项目中安装生成的包（替换为实际文件路径）
-npm install D:/WorkProject/UIStudio/ui-studio-fishbone-1.2.0.tgz
+npm install ./ui-studio-fishbone-1.3.0.tgz
 ```
 
-生成 ESM / CommonJS 两种构建和 TypeScript 声明。Vue 是 peer dependency，不会被打进组件库；无需额外引入 CSS。
+需要 Vue `^3.5.0`。包内有 ESM、CommonJS、TypeScript 声明及浏览器全局脚本 `fishbone.global.js`。Vue 是 peer dependency，库本身不打包 Vue，无需额外引入 CSS。原生页面先引入 Vue 3 完整全局版，再加载 `fishbone.global.js`，导出位于 `window.FishboneVue`。推荐写法是 Vue 单文件组件：
 
 ```vue
 <script setup lang="ts">
@@ -82,8 +85,8 @@ async function save() {
   <FishboneDiagram
     ref="diagram"
     :data="data"
-    preset="ocean"
-    :theme="{ fontSize: 16, spineColor: '#138b7c' }"
+    preset="industrial"
+    :theme="{ fontSize: 16, headWidth: 440, backgroundPattern: 'plain' }"
     @error="console.error"
   />
   <button @click="save">下载 PNG 图片</button>
@@ -99,11 +102,14 @@ app.use(FishbonePlugin)
 
 ## 组件 API
 
-| Prop     | 类型                     | 默认值  | 说明                                                   |
-| -------- | ------------------------ | ------- | ------------------------------------------------------ |
-| `data`   | `FishboneNode`           | 必传    | 根节点为问题，一级节点为原因分类，后续节点为分层原因   |
-| `preset` | `FishbonePreset`         | `ocean` | `ocean` / `classic` / `forest` / `sunset` / `midnight` |
-| `theme`  | `Partial<FishboneTheme>` | `{}`    | 覆盖当前主题中的任意样式项                             |
+| Prop          | 类型                     | 默认值  | 说明                                                                                               |
+| ------------- | ------------------------ | ------- | -------------------------------------------------------------------------------------------------- |
+| `data`        | `FishboneNode`           | 必传    | 根节点为问题，一级节点为原因分类，后续节点为分层原因                                               |
+| `preset`      | `FishbonePreset`         | `ocean` | `ocean` / `classic` / `forest` / `sunset` / `midnight` / `industrial` / `print` / `ink` / `report` |
+| `theme`       | `Partial<FishboneTheme>` | `{}`    | 覆盖当前主题中的任意样式项                                                                         |
+| `interactive` | `boolean`                | `true`  | 拖动、缩放等交互；`false` 用于静态嵌入                                                             |
+
+需要传统鱼形黑白图时，直接写 `<FishboneDiagram :data="data" preset="ink" />`。黑白鱼骨（`ink`）使用白底黑线、17 px 字号和 2.1 px 线宽，鱼头宽度自动适配；黑白印刷（`print`）保留方框鱼头和直线分支。
 
 ```ts
 interface FishboneNode {
@@ -124,12 +130,15 @@ interface FishboneTheme {
   fontSize: number
   lineWidth: number
   nodeRadius: number
+  headWidth?: number
+  backgroundPattern?: 'plain' | 'grid' | 'dots'
+  patternColor?: string
 }
 ```
 
-颜色可传 CSS 颜色值，透明背景使用 `background: 'transparent'`；`branchColors` 会循环分配到分类。`fontSize` 上限 40、`lineWidth` 上限 12、`nodeRadius` 上限 40。
+颜色可传 CSS 颜色值。`theme.background` 控制底色，透明底使用 `'transparent'`；`backgroundPattern` 可选 `plain`（默认）、`grid`、`dots`，图案色用 `patternColor` 设置。需要完全透明时同时使用 `plain`。导出按原始 SVG 保留图案，`ExportOptions.background` 只覆盖底色。
 
-造型也通过 `theme` 独立配置，五套主题各自提供默认组合。老版本只传颜色的配置仍然有效。
+默认同层分支不因顺序产生明暗或粗细差异；只有显式传入多色 `branchColors` 才循环分配。`headWidth` 省略时按文字和轮廓自动确定，设置时范围为 240–960 像素。`fontSize` 上限 40、`lineWidth` 上限 12、`nodeRadius` 上限 40。九套鱼骨图主题均可独立覆盖下列造型。
 
 ![鱼头造型](docs/head-styles.png)
 
@@ -166,6 +175,8 @@ interface FishboneTheme {
 | `getSvg()`              | `string`        | 获取独立 SVG 源码                 |
 | `exportImage(options?)` | `Promise<Blob>` | 生成图片 Blob，方便上传或自行处理 |
 | `download(options?)`    | `Promise<void>` | 生成图片并触发浏览器下载          |
+| `zoomTo(scale)`         | `void`          | 0.5–4 倍，中心缩放                |
+| `resetView()`           | `void`          | 复位至 100%                       |
 
 | 导出参数     | 默认值     | 说明                                       |
 | ------------ | ---------- | ------------------------------------------ |
@@ -175,7 +186,7 @@ interface FishboneTheme {
 | `quality`    | `0.92`     | JPEG / WebP 编码质量，范围 0–1             |
 | `background` | 图表背景   | 导出背景覆盖；透明 JPEG 自动垫白           |
 
-事件：`error(Error)` 在数据、主题或导出失败时触发；`exported(Blob)` 在 `exportImage()` 成功时触发。导出异常仍会 reject，调用方应捕获。
+事件：`error(Error)` 在数据、主题或导出失败时触发；`exported(Blob)` 在 `exportImage()` 成功时触发。导出异常仍会 reject，调用方应捕获。拖动平移、滚轮或双指缩放，Shift + 滚轮横移，双击复位。`view-change` 事件提供 `{ x, y, scale }`。`:interactive="false"` 适合静态文档，预览缩放不改变导出内容。
 
 ## 独立渲染与服务端
 
@@ -192,21 +203,29 @@ const blob = await exportSvgImage(svg, { format: 'webp', quality: 0.9 })
 
 ## 数据与图片边界
 
-- 支持最多 **500 个节点、12 层、单节点 120 个 Unicode 字符**，防止异常数据导致布局失控；拒绝循环和重复对象引用。
+- 支持最多 **500 个节点、12 层、根问题 500 个 Unicode 码点、其他标签 120 个码点**，防止异常数据导致布局失控；拒绝循环和重复对象引用。
 - 长文字自动换行，布局随节点数量增高、随分类数量和深度增宽。根节点没有 children 时仍能显示问题。
 - 大图建议使用 SVG；位图每边最多 16,384 像素、总计最多 3,200 万像素，超出时提示降低倍率。
 - PNG / JPEG / WebP 使用浏览器原生 Canvas 编码；浏览器不支持某种格式时明确报错。JPEG 不支持透明度。
 - 字体使用当前系统字体；跨设备显示可能有少量差异。导出会等待浏览器字体就绪，SVG 文件保留字体族而不嵌入字体。
 
-## 目录
+## 目录与根文件
 
-```text
-packages/fishbone/  可独立分发的鱼骨图 / 流程图组件库
-  src/layout.ts     树结构布局
-  src/svg.ts        安全的独立 SVG 序列化
-  src/export.ts     图片编码与下载
-apps/web/           Vite + Vue 3 演示工作台
-tests/              单元及浏览器集成测试
-```
+源码、成品和工作台分目录维护，开发时共用 npm 工作区。工作台依赖成品包，不直接导入库源码。把工作台单独取出时，需保留相对位置的成品目录，或改为安装发布包。
+
+| 目录                                      | 用途                                                    |
+| ----------------------------------------- | ------------------------------------------------------- |
+| `packages/fishbone/`                      | 图表库源码、类型、Schema 和独立构建配置                 |
+| `dist/fishbone/`                          | 可单独交付的库，含模块、浏览器脚本、类型声明和包说明    |
+| `demo/web/`                               | 工作台；`demo/web/dist/` 是工作台的网页构建结果，不是库 |
+| `.agents/skills/frontend-library-studio/` | Agent 接入说明、可复用 Vue 面板和离线单 HTML            |
+| `scripts/`                                | 生成离线示例和鱼头预览，验证成品包                      |
+| `tests/`                                  | 现有单元与浏览器检查                                    |
+| `docs/`                                   | 实施说明、数据格式和预览图                              |
+| `.github/workflows/`                      | 推送或发起 PR 时自动检查                                |
+
+根目录的 `package.json` 统一命令和工作区，`package-lock.json` 锁定依赖。`tsconfig.json`、`vitest.config.ts`、`playwright.config.ts` 分别配置全仓类型检查、单元检查和浏览器检查。`.prettierrc.json` 和 `.prettierignore` 控制格式化，`.gitattributes` 和 `.gitignore` 控制 Git 文件属性和忽略规则。`README.md` 为使用入口，`LICENSE` 为项目许可。
+
+本地 `node_modules/`、`test-results/` 和 `*.tgz` 不随 Git 交付。运行工作台或离线示例不需要本地保留安装包。
 
 MIT License。

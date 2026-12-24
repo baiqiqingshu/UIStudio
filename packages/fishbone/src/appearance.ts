@@ -1,5 +1,7 @@
 import type { FishboneAppearance } from './types'
 
+export const HEAD_WIDTH_LIMITS = { min: 240, max: 960 } as const
+
 export const fishboneAppearanceOptions = {
   headStyle: [
     'fish',
@@ -19,50 +21,36 @@ export const fishboneAppearanceOptions = {
   causeStyle: ['dot', 'card', 'underline']
 } as const satisfies { [K in keyof FishboneAppearance]: readonly FishboneAppearance[K][] }
 
-export function fishHeadMetrics(style: FishboneAppearance['headStyle']) {
-  const tall = ['roundfish', 'carp', 'sunfish', 'triangle'].includes(style)
-  const eye = ['fish', 'shark', 'sunfish'].includes(style)
-  const notch = style === 'shark' || style === 'sunfish'
+// Nominal width, minimum height, safe text width, center X/Y and usable height ratio.
+// The last three values are relative to the silhouette drawn by paintHead.
+const headProfiles = {
+  fish: [300, 160, 144, 0.465, 0.57, 0.3],
+  slim: [300, 108, 158, 0.445, 0.5, 0.4],
+  shark: [300, 184, 132, 0.4, 0.6, 0.36],
+  roundfish: [340, 240, 158, 0.36, 0.5, 0.52],
+  carp: [340, 230, 158, 0.43, 0.54, 0.4],
+  sunfish: [340, 260, 132, 0.4, 0.6, 0.36],
+  triangle: [340, 240, 144, 0.36, 0.5, 0.4],
+  rounded: [300, 108, 246, 0.5, 0.5, 0.74],
+  label: [300, 108, 258, 0.5, 0.5, 0.8]
+} as const
+
+export function fishHeadMetrics(
+  style: FishboneAppearance['headStyle'],
+  headWidth?: number,
+  labelWidth = 0
+) {
+  const [baseWidth, minHeight, safeWidth, textCenter, textY, textHeightRatio] = headProfiles[style]
+  // Beyond two lines, share growth between width and height instead of stretching one axis.
+  const scale = Math.sqrt(Math.max(1, labelWidth / (2 * safeWidth)))
+  const width = headWidth ?? Math.min(HEAD_WIDTH_LIMITS.max, Math.ceil(baseWidth * scale))
   return {
-    width: tall ? 340 : 300,
-    minHeight:
-      style === 'sunfish'
-        ? 260
-        : style === 'carp'
-          ? 230
-          : tall
-            ? 240
-            : style === 'fish'
-              ? 160
-              : style === 'shark'
-                ? 184
-                : 108,
-    textWidth:
-      style === 'slim'
-        ? 158
-        : style === 'fish'
-          ? 144
-          : notch
-            ? 132
-            : style === 'triangle'
-              ? 144
-              : tall
-                ? 158
-                : 184,
-    textCenter:
-      style === 'fish'
-        ? 0.465
-        : style === 'slim'
-          ? 0.445
-          : notch
-            ? 0.4
-            : style === 'roundfish' || style === 'triangle'
-              ? 0.36
-              : style === 'carp'
-                ? 0.43
-                : 0.5,
-    textY: style === 'fish' ? 0.57 : eye ? 0.6 : 0.5,
-    textHeightRatio: style === 'fish' ? 0.3 : style === 'triangle' ? 0.4 : eye ? 0.36 : 0.52
+    width,
+    minHeight,
+    textWidth: (safeWidth * width) / baseWidth,
+    textCenter,
+    textY,
+    textHeightRatio
   }
 }
 

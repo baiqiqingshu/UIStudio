@@ -1,6 +1,6 @@
 {
-  "name": "@ui-studio/web",
-  "version": "1.2.0",
+  "name": "@frontend-library-studio/web",
+  "version": "1.3.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,8 +9,12 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@ui-studio/fishbone": "*",
+    "@ui-studio/fishbone": "file:../../dist/fishbone",
     "@lucide/vue": "^1.54.0",
     "vue": "^3.5.22"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.0",
+    "vite": "^7.3.7"
   }
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import {
   FishboneDiagram,
   fishboneThemes,
@@ -54,7 +54,6 @@ function syncWorkbench() {
 window.addEventListener('hashchange', syncWorkbench)
 onBeforeUnmount(() => window.removeEventListener('hashchange', syncWorkbench))
 function navigateWorkbench(target: 'fishbone' | 'flowchart') {
-  closePanels()
   workbench.value = target
   location.hash = target
 }
@@ -104,96 +103,22 @@ const jsonText = ref(JSON.stringify(data.value, null, 2))
 const jsonError = ref('')
 const diagram = ref<FishboneHandle | null>(null)
 const preview = ref<HTMLElement | null>(null)
-const diagramViewport = ref<HTMLElement | null>(null)
-const diagramCanvas = ref<HTMLElement | null>(null)
 const previewTab = ref<'diagram' | 'overview'>('diagram')
-const view = reactive({ x: 0, y: 0, scale: 1 })
-const zoom = computed(() => Math.round(view.scale * 100))
-const gridSize = computed(() => 24 * view.scale)
-const mod = (value: number, size: number) => ((value % size) + size) % size
-const gridStyle = computed(() => ({
-  backgroundPosition: `${mod(view.x, gridSize.value)}px ${mod(view.y, gridSize.value)}px`,
-  backgroundSize: `${gridSize.value}px ${gridSize.value}px`
-}))
-const panning = ref(false)
-let pan: { x: number; y: number; vx: number; vy: number } | null = null
-function startPan(event: PointerEvent) {
-  if (!diagramViewport.value || event.button !== 0 || pan) return
-  pan = { x: event.clientX, y: event.clientY, vx: view.x, vy: view.y }
-  panning.value = true
-  window.addEventListener('pointermove', onPan)
-  window.addEventListener('pointerup', endPan, { once: true })
-  window.addEventListener('pointercancel', endPan, { once: true })
-  event.preventDefault()
-}
-function onPan(event: PointerEvent) {
-  if (!pan) return
-  view.x = pan.vx + (event.clientX - pan.x)
-  view.y = pan.vy + (event.clientY - pan.y)
-}
-function endPan() {
-  window.removeEventListener('pointermove', onPan)
-  window.removeEventListener('pointerup', endPan)
-  window.removeEventListener('pointercancel', endPan)
-  pan = null
-  panning.value = false
-}
-function zoomAt(clientX: number, clientY: number, next: number) {
-  const target = Math.min(400, Math.max(50, next)) / 100
-  const el = diagramViewport.value
-  if (!el || target === view.scale) {
-    view.scale = target
-    return
-  }
-  const rect = el.getBoundingClientRect()
-  const cx = clientX - rect.left,
-    cy = clientY - rect.top,
-    k = target / view.scale
-  view.x = cx - (cx - view.x) * k
-  view.y = cy - (cy - view.y) * k
-  view.scale = target
-}
-function zoomCenter(next: number) {
-  const el = diagramViewport.value
-  if (!el) {
-    view.scale = Math.min(400, Math.max(50, next)) / 100
-    return
-  }
-  const rect = el.getBoundingClientRect()
-  zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, next)
-}
-function centerView(scalePercent = 100) {
-  const viewport = diagramViewport.value,
-    canvas = diagramCanvas.value
-  view.scale = Math.min(4, Math.max(0.5, scalePercent / 100))
-  if (!viewport || !canvas || !viewport.clientWidth) {
-    view.x = 0
-    view.y = 0
-    return
-  }
-  view.x = (viewport.clientWidth - canvas.offsetWidth * view.scale) / 2
-  view.y = (viewport.clientHeight - canvas.offsetHeight * view.scale) / 2
-}
-function onWheel(event: WheelEvent) {
-  event.preventDefault()
-  if (event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
-    view.x -= event.shiftKey && !event.deltaX ? event.deltaY : event.deltaX
-    if (!event.shiftKey) view.y -= event.deltaY
-    return
-  }
-  zoomAt(event.clientX, event.clientY, zoom.value * (event.deltaY > 0 ? 1 / 1.15 : 1.15))
-}
-watch(diagramViewport, (el, prev) => {
-  prev?.removeEventListener('wheel', onWheel)
-  if (el) {
-    el.addEventListener('wheel', onWheel, { passive: false })
-    nextTick(() => centerView())
-  }
-})
+const zoom = ref(100)
 const showExport = ref(false)
 const showTemplates = ref(false)
 const showDocs = ref(false)
 const showCustom = ref(false)
+watch(
+  workbench,
+  (target) => {
+    document.title = `Frontend Library Studio · ${target === 'flowchart' ? '流程图' : '鱼骨图'}工作台`
+    closePanels()
+    previewTab.value = 'diagram'
+    zoom.value = 100
+  },
+  { immediate: true }
+)
 let previousFocus: HTMLElement | null = null
 watch([showExport, showTemplates, showDocs], async ([exportOpen, templatesOpen, docsOpen]) => {
   if (exportOpen || templatesOpen || docsOpen) {
@@ -227,15 +152,30 @@ const exportScale = ref(2)
 const quality = ref(0.92)
 const filename = ref('鱼骨图分析')
 const currentTheme = computed(() => resolveTheme(preset.value, custom.value))
+const transparentBackground = computed(() =>
+  ['transparent', 'none'].includes(currentTheme.value.background.toLowerCase())
+)
+const headWidth = computed(() => {
+  if (custom.value.headWidth !== undefined) return custom.value.headWidth
+  const layout = layoutFishbone(data.value, preset.value, currentTheme.value)
+  return Math.round(layout.boxes.find((box) => box.kind === 'head')!.width)
+})
+const branchPalette = computed(
+  () => custom.value.branchColors ?? currentTheme.value.branchColors.slice(0, 1)
+)
 const totalNodes = computed(() => countNodes(data.value))
 const categories = computed(() => data.value.children ?? [])
 const customCount = computed(() => Object.keys(custom.value).length)
 const themeList: { key: FishbonePreset; name: string; description: string }[] = [
-  { key: 'ocean', name: '清新海洋', description: '轻盈 · 多彩' },
+  { key: 'ocean', name: '清新海洋', description: '轻盈 · 单色' },
   { key: 'classic', name: '经典极简', description: '克制 · 专业' },
   { key: 'forest', name: '自然森林', description: '柔和 · 生机' },
   { key: 'sunset', name: '落日暖光', description: '温暖 · 灵感' },
-  { key: 'midnight', name: '深邃夜色', description: '沉静 · 聚焦' }
+  { key: 'midnight', name: '深邃夜色', description: '沉静 · 聚焦' },
+  { key: 'industrial', name: '工艺图纸', description: '精密 · 规整' },
+  { key: 'print', name: '黑白印刷', description: '黑白 · 高对比' },
+  { key: 'ink', name: '黑白鱼骨', description: '鱼形 · 渐细' },
+  { key: 'report', name: '质量报告', description: '严谨 · 清晰' }
 ]
 const themePreviews = Object.fromEntries(
   themeList.map((theme) => [
@@ -351,8 +291,6 @@ watch(
 onBeforeUnmount(() => {
   clearTimeout(saveTimer)
   clearTimeout(toastTimer)
-  diagramViewport.value?.removeEventListener('wheel', onWheel)
-  endPan()
 })
 
 function commitTree(next: FishboneNode) {
@@ -376,9 +314,12 @@ const headPreviews = computed(() =>
         fontSize: 14,
         headStyle: option.value as FishboneAppearance['headStyle']
       }
+      delete theme.headWidth
       const data = { label: '问题分析' }
       const layout = layoutFishbone(data, preset.value, theme)
       const box = layout.boxes.find((box) => box.kind === 'head')!
+      const width = Math.max(360, box.width + 24)
+      const height = Math.max(300, box.height + 24)
       const svg = renderFishboneSvg(data, preset.value, theme)
       return [
         option.value,
@@ -386,7 +327,7 @@ const headPreviews = computed(() =>
           .replace(/width="[^"]*" height="[^"]*"/, 'width="360" height="300"')
           .replace(
             /viewBox="[^"]*"/,
-            `viewBox="${box.x + box.width / 2 - 180} ${box.y + box.height / 2 - 150} 360 300"`
+            `viewBox="${box.x - (width - box.width) / 2} ${box.y - (height - box.height) / 2} ${width} ${height}"`
           )
       ]
     })
@@ -433,14 +374,15 @@ function loadExample(index: number) {
   data.value = clone(examples[index]!.data)
   jsonText.value = JSON.stringify(data.value, null, 2)
   jsonError.value = ''
-  nextTick(() => centerView())
+  previewTab.value = 'diagram'
+  nextTick(() => diagram.value?.resetView())
   showTemplates.value = false
 }
 function changeTheme(key: FishbonePreset) {
   preset.value = key
   custom.value = {}
 }
-function setCustom(key: keyof FishboneTheme, value: string | number) {
+function setCustom(key: keyof FishboneTheme, value: string | number | string[]) {
   const next = { ...custom.value, [key]: value }
   try {
     resolveTheme(preset.value, next)
@@ -449,10 +391,19 @@ function setCustom(key: keyof FishboneTheme, value: string | number) {
     notify((error as Error).message)
   }
 }
+function resetHeadWidth() {
+  const next = { ...custom.value }
+  delete next.headWidth
+  custom.value = next
+}
+function toggleBranchColors() {
+  const count = branchPalette.value.length > 1 ? 1 : Math.max(2, categories.value.length)
+  setCustom('branchColors', Array<string>(count).fill(branchPalette.value[0]!))
+}
 function setBranchColor(index: number, value: string) {
-  const colors = [...currentTheme.value.branchColors]
+  const colors = [...branchPalette.value]
   colors[index] = value
-  custom.value = { ...custom.value, branchColors: colors }
+  setCustom('branchColors', colors)
 }
 async function download() {
   if (!diagram.value) return
@@ -493,7 +444,7 @@ function downloadData() {
 const integrationCode = `<script setup lang="ts">
 import { ref } from 'vue'
 import { FishboneDiagram } from '@ui-studio/fishbone'
-import type { FishboneHandle } from '@ui-studio/fishbone'
+import type { FishboneHandle, FishboneTheme } from '@ui-studio/fishbone'
 
 const diagram = ref<FishboneHandle | null>(null)
 const data = {
@@ -503,12 +454,18 @@ const data = {
     { label: '资源', children: [{ label: '人力不足' }] }
   ]
 }
+const preset = 'industrial' // 也可选 print（黑白印刷）、ink（黑白鱼骨）或 report（质量报告）
+const theme: Partial<FishboneTheme> = {
+  fontSize: 16, spineColor: '#138b7c',
+  background: '#ffffff', backgroundPattern: 'grid', patternColor: '#dce8ed',
+  headWidth: 360 // 省略时根据问题文字自动调整
+}
 const save = () => diagram.value?.download({ format: 'png', scale: 2 })
 <\/script>
 
 <template>
-  <FishboneDiagram ref="diagram" :data="data" preset="ocean"
-    :theme="{ fontSize: 16, spineColor: '#138b7c' }" />
+  <!-- interactive 默认为 true，静态展示时可加 :interactive="false" -->
+  <FishboneDiagram ref="diagram" :data="data" :preset="preset" :theme="theme" />
   <button @click="save">下载图片</button>
 </template>`
 async function copyCode() {
@@ -537,12 +494,12 @@ function openExport() {
 <template>
   <div class="app-shell" @keydown="trapFocus" @keydown.esc="closePanels">
     <aside class="sidebar">
-      <a class="brand" href="#" @click.prevent="closePanels"
-        ><span class="brand-mark"><Fish :size="25" :stroke-width="1.7" /></span
-        ><span>UI<span class="brand-sub">STUDIO</span></span></a
-      >
+      <a class="brand" href="#" aria-label="Frontend Library Studio" @click.prevent="closePanels">
+        <span class="brand-mark"><Fish :size="25" :stroke-width="1.7" /></span>
+        <span>Frontend<span class="brand-sub">Library Studio</span></span>
+      </a>
       <div class="workspace-switch">
-        <span class="workspace-avatar">U</span>
+        <span class="workspace-avatar">F</span>
         <div>我的工作空间<small>本地工作台</small></div>
         <ChevronDown :size="14" />
       </div>
@@ -576,7 +533,7 @@ function openExport() {
         <button @click="openLibraryTemplates">探索示例模板 <ArrowUpRight :size="14" /></button>
       </div>
       <div class="sidebar-bottom">
-        <span class="vue-logo">V</span><span>为 Vue 3 而构建<small>开源组件 · v1.2.0</small></span
+        <span class="vue-logo">V</span><span>为 Vue 3 而构建<small>开源组件 · v1.3.0</small></span
         ><button class="icon-button" aria-label="查看集成帮助" @click="openLibraryDocs">
           <CircleHelp :size="17" />
         </button>
@@ -604,7 +561,7 @@ function openExport() {
             <option value="fishbone">鱼骨图工作台</option>
             <option value="flowchart">流程图工作台</option>
           </select>
-          <span class="version-tag">v1.2.0</span
+          <span class="version-tag">v1.3.0</span
           ><button class="text-button" @click="openLibraryDocs">
             <BookOpen :size="16" />开发文档 <ArrowUpRight :size="13" />
           </button>
@@ -696,7 +653,11 @@ function openExport() {
           </section>
 
           <div class="visual-column">
-            <section ref="preview" class="preview-panel card">
+            <section
+              ref="preview"
+              class="preview-panel card"
+              @fullscreenchange="diagram?.resetView()"
+            >
               <div class="preview-toolbar">
                 <div class="preview-tabs">
                   <button
@@ -715,39 +676,20 @@ function openExport() {
               </div>
               <div
                 v-show="previewTab === 'diagram'"
-                ref="diagramViewport"
                 class="diagram-viewport"
-                :class="{ panning }"
-                :style="gridStyle"
-                @pointerdown="startPan"
+                :class="{ 'transparent-surface': transparentBackground }"
+                :style="{
+                  backgroundColor: transparentBackground ? 'transparent' : currentTheme.background
+                }"
               >
-                <div
-                  ref="diagramCanvas"
-                  class="diagram-canvas"
-                  :style="{
-                    transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`
-                  }"
-                >
-                  <div
-                    class="diagram-surface"
-                    :class="{
-                      'transparent-surface': ['transparent', 'none'].includes(
-                        currentTheme.background
-                      )
-                    }"
-                  >
-                    <FishboneDiagram
-                      ref="diagram"
-                      :data="data"
-                      :preset="preset"
-                      :theme="custom"
-                      @error="(error) => notify(error.message)"
-                    />
-                  </div>
-                </div>
-                <div class="canvas-caption">
-                  CAUSE & EFFECT DIAGRAM · 拖拽平移 · 滚轮缩放 · SHIFT + 滚轮横移
-                </div>
+                <FishboneDiagram
+                  ref="diagram"
+                  :data="data"
+                  :preset="preset"
+                  :theme="custom"
+                  @view-change="zoom = Math.round($event.scale * 100)"
+                  @error="(error) => notify(error.message)"
+                />
               </div>
               <div v-if="previewTab === 'overview'" class="overview">
                 <div class="overview-heading">
@@ -783,30 +725,39 @@ function openExport() {
                     >·</span
                   >{{ totalNodes }} 个节点
                 </div>
+                <span v-if="previewTab === 'diagram'" class="canvas-caption">
+                  拖拽平移 · 滚轮缩放
+                </span>
                 <div class="zoom-controls">
+                  <template v-if="previewTab === 'diagram'">
+                    <button
+                      class="icon-button"
+                      aria-label="缩小"
+                      :disabled="zoom <= 50"
+                      @click="diagram?.zoomTo(Math.max(50, zoom - 25) / 100)"
+                    >
+                      <Minus :size="15" />
+                    </button>
+                    <span>{{ zoom }}%</span>
+                    <button
+                      class="icon-button"
+                      aria-label="放大"
+                      :disabled="zoom >= 400"
+                      @click="diagram?.zoomTo(Math.min(400, zoom + 25) / 100)"
+                    >
+                      <Plus :size="15" />
+                    </button>
+                    <i />
+                    <button
+                      class="icon-button"
+                      aria-label="适应画布"
+                      title="适应画布"
+                      @click="diagram?.resetView()"
+                    >
+                      <ZoomIn :size="16" />
+                    </button>
+                  </template>
                   <button
-                    class="icon-button"
-                    aria-label="缩小"
-                    :disabled="zoom <= 50"
-                    @click="zoomCenter(zoom - 25)"
-                  >
-                    <Minus :size="15" /></button
-                  ><span>{{ zoom }}%</span
-                  ><button
-                    class="icon-button"
-                    aria-label="放大"
-                    :disabled="zoom >= 400"
-                    @click="zoomCenter(zoom + 25)"
-                  >
-                    <Plus :size="15" /></button
-                  ><i /><button
-                    class="icon-button"
-                    aria-label="适应画布"
-                    title="适应画布"
-                    @click="centerView()"
-                  >
-                    <ZoomIn :size="16" /></button
-                  ><button
                     class="icon-button"
                     aria-label="全屏预览"
                     title="全屏预览"
@@ -818,7 +769,7 @@ function openExport() {
               </div>
             </section>
 
-            <section class="styles-panel card">
+            <section class="styles-panel fishbone-styles card">
               <div class="panel-header">
                 <div>
                   <SlidersHorizontal :size="17" />
@@ -828,6 +779,7 @@ function openExport() {
                 <button
                   class="text-button"
                   :class="{ 'custom-active': showCustom }"
+                  :aria-expanded="showCustom"
                   @click="showCustom = !showCustom"
                 >
                   <SlidersHorizontal :size="14" />自定义样式<ChevronDown
@@ -836,7 +788,7 @@ function openExport() {
                   />
                 </button>
               </div>
-              <div class="theme-grid">
+              <div class="theme-grid fishbone-theme-grid">
                 <button
                   v-for="theme in themeList"
                   :key="theme.key"
@@ -861,6 +813,147 @@ function openExport() {
                   <strong>{{ theme.name }}</strong
                   ><span>{{ theme.description }}</span>
                 </button>
+              </div>
+              <div class="appearance-settings">
+                <div class="appearance-grid fishbone-background">
+                  <ColorInput
+                    label="画布背景"
+                    :model-value="currentTheme.background"
+                    allow-transparent
+                    @update:model-value="setCustom('background', $event)"
+                  />
+                  <label>
+                    <span>背景图案</span>
+                    <select
+                      aria-label="背景图案"
+                      :value="currentTheme.backgroundPattern ?? 'plain'"
+                      @change="
+                        setCustom('backgroundPattern', ($event.target as HTMLSelectElement).value)
+                      "
+                    >
+                      <option value="plain">纯色</option>
+                      <option value="grid">方格</option>
+                      <option value="dots">点阵</option>
+                    </select>
+                  </label>
+                  <ColorInput
+                    label="图案颜色"
+                    :model-value="currentTheme.patternColor"
+                    @update:model-value="setCustom('patternColor', $event)"
+                  />
+                </div>
+                <div class="fishbone-head-width">
+                  <label for="fishbone-head-width">鱼头宽度</label>
+                  <input
+                    id="fishbone-head-width"
+                    type="range"
+                    aria-label="鱼头宽度"
+                    min="240"
+                    max="960"
+                    :value="headWidth"
+                    @input="
+                      setCustom('headWidth', Number(($event.target as HTMLInputElement).value))
+                    "
+                  />
+                  <output for="fishbone-head-width">
+                    {{ custom.headWidth === undefined ? '自动' : '手动' }} · {{ headWidth }} px
+                  </output>
+                  <button
+                    class="text-button"
+                    :disabled="custom.headWidth === undefined"
+                    @click="resetHeadWidth"
+                  >
+                    恢复自动
+                  </button>
+                </div>
+                <div class="appearance-note">
+                  图案颜色用于方格和点阵。鱼头宽度默认随问题文字调整，也可手动设为 240–960 px。
+                </div>
+              </div>
+              <div v-if="showCustom" class="custom-settings">
+                <div class="custom-top">
+                  <span
+                    >在当前主题基础上调整
+                    <small v-if="customCount">· 已修改 {{ customCount }} 项</small></span
+                  ><button class="text-button" @click="custom = {}">恢复主题默认</button>
+                </div>
+                <div class="custom-fields fishbone-colors">
+                  <ColorInput
+                    label="主骨颜色"
+                    :model-value="currentTheme.spineColor"
+                    @update:model-value="setCustom('spineColor', $event)"
+                  />
+                  <ColorInput
+                    label="文字颜色"
+                    :model-value="currentTheme.textColor"
+                    @update:model-value="setCustom('textColor', $event)"
+                  />
+                  <ColorInput
+                    label="鱼头色块"
+                    :model-value="currentTheme.headBackground"
+                    @update:model-value="setCustom('headBackground', $event)"
+                  />
+                  <ColorInput
+                    label="鱼头文字"
+                    :model-value="currentTheme.headTextColor"
+                    @update:model-value="setCustom('headTextColor', $event)"
+                  />
+                </div>
+                <div class="custom-fields fishbone-ranges">
+                  <label
+                    >字体大小 <span>{{ currentTheme.fontSize }} px</span
+                    ><input
+                      type="range"
+                      aria-label="字体大小"
+                      min="10"
+                      max="24"
+                      :value="currentTheme.fontSize"
+                      @input="
+                        setCustom('fontSize', Number(($event.target as HTMLInputElement).value))
+                      " /></label
+                  ><label
+                    >线条粗细 <span>{{ currentTheme.lineWidth }} px</span
+                    ><input
+                      type="range"
+                      aria-label="线条粗细"
+                      min="1"
+                      max="5"
+                      step="0.1"
+                      :value="currentTheme.lineWidth"
+                      @input="
+                        setCustom('lineWidth', Number(($event.target as HTMLInputElement).value))
+                      " /></label
+                  ><label
+                    >节点圆角 <span>{{ currentTheme.nodeRadius }} px</span
+                    ><input
+                      type="range"
+                      aria-label="节点圆角"
+                      min="0"
+                      max="24"
+                      :value="currentTheme.nodeRadius"
+                      @input="
+                        setCustom('nodeRadius', Number(($event.target as HTMLInputElement).value))
+                      "
+                  /></label>
+                </div>
+                <div class="branch-colors">
+                  <span>分支配色</span>
+                  <small>
+                    {{ branchPalette.length > 1 ? '按分类顺序循环使用' : '所有分类同色，不分主次' }}
+                  </small>
+                  <button class="text-button" @click="toggleBranchColors">
+                    {{ branchPalette.length > 1 ? '统一配色' : '分别配色' }}
+                  </button>
+                  <div class="branch-color-fields">
+                    <ColorInput
+                      v-for="(color, index) in branchPalette"
+                      :key="index"
+                      :label="`分支颜色 ${index + 1}`"
+                      :model-value="color"
+                      @update:model-value="setBranchColor(index, $event)"
+                    />
+                  </div>
+                </div>
               </div>
               <div class="appearance-settings">
                 <div class="appearance-heading">
@@ -908,95 +1001,12 @@ function openExport() {
                   分类鱼鳍对应一级分类，原因节点对应分类下的第一层原因。造型会随图片一起导出。
                 </div>
               </div>
-              <div v-if="showCustom" class="custom-settings">
-                <div class="custom-top">
-                  <span
-                    >在当前主题基础上调整
-                    <small v-if="customCount">· 已修改 {{ customCount }} 项</small></span
-                  ><button class="text-button" @click="custom = {}">恢复主题默认</button>
-                </div>
-                <div class="custom-fields">
-                  <ColorInput
-                    label="画布背景"
-                    :model-value="currentTheme.background"
-                    allow-transparent
-                    @update:model-value="setCustom('background', $event)"
-                  />
-                  <ColorInput
-                    label="主骨颜色"
-                    :model-value="currentTheme.spineColor"
-                    @update:model-value="setCustom('spineColor', $event)"
-                  />
-                  <ColorInput
-                    label="文字颜色"
-                    :model-value="currentTheme.textColor"
-                    @update:model-value="setCustom('textColor', $event)"
-                  />
-                  <ColorInput
-                    label="鱼头色块"
-                    :model-value="currentTheme.headBackground"
-                    @update:model-value="setCustom('headBackground', $event)"
-                  />
-                  <ColorInput
-                    label="鱼头文字"
-                    :model-value="currentTheme.headTextColor"
-                    @update:model-value="setCustom('headTextColor', $event)"
-                  />
-                  <label
-                    >字体大小 <span>{{ currentTheme.fontSize }} px</span
-                    ><input
-                      type="range"
-                      aria-label="字体大小"
-                      min="10"
-                      max="24"
-                      :value="currentTheme.fontSize"
-                      @input="
-                        setCustom('fontSize', Number(($event.target as HTMLInputElement).value))
-                      " /></label
-                  ><label
-                    >线条粗细 <span>{{ currentTheme.lineWidth }} px</span
-                    ><input
-                      type="range"
-                      aria-label="线条粗细"
-                      min="1"
-                      max="5"
-                      step="0.5"
-                      :value="currentTheme.lineWidth"
-                      @input="
-                        setCustom('lineWidth', Number(($event.target as HTMLInputElement).value))
-                      " /></label
-                  ><label
-                    >节点圆角 <span>{{ currentTheme.nodeRadius }} px</span
-                    ><input
-                      type="range"
-                      aria-label="节点圆角"
-                      min="0"
-                      max="24"
-                      :value="currentTheme.nodeRadius"
-                      @input="
-                        setCustom('nodeRadius', Number(($event.target as HTMLInputElement).value))
-                      "
-                  /></label>
-                </div>
-                <div class="branch-colors">
-                  <span>分支配色</span>
-                  <div class="branch-color-fields">
-                    <ColorInput
-                      v-for="(color, index) in currentTheme.branchColors"
-                      :key="index"
-                      :label="`分支颜色 ${index + 1}`"
-                      :model-value="color"
-                      @update:model-value="setBranchColor(index, $event)"
-                    />
-                  </div>
-                </div>
-              </div>
             </section>
           </div>
         </div>
         <footer class="page-footer">
           <span
-            ><Fish :size="15" />UI Studio
+            ><Fish :size="15" />Frontend Library Studio
             <span class="divider-dot">/</span> 从原因，到答案。</span
           ><span
             >SVG 矢量渲染<span class="divider-dot">·</span>Vue 3 + TypeScript<span
@@ -1135,8 +1145,14 @@ function openExport() {
         <pre><code>{{ integrationCode }}</code></pre>
         <div class="docs-bottom">
           <p>
-            支持 ocean / classic / forest / sunset / midnight 主题。<br />theme
-            属性可覆盖颜色、字体、线宽与圆角。
+            默认主题 ocean，另有 classic / forest / sunset / midnight / industrial / print / ink /
+            report。<br />
+            theme 可调整颜色、字体、线宽和圆角。<code>backgroundPattern</code> 支持
+            plain（默认纯色）、grid（方格）和 dots（点阵），用
+            <code>patternColor</code> 设置图案颜色。<br />
+            <code>headWidth</code> 可设为 240–960 px，省略时自动适配问题文字。<br />
+            <code>interactive</code> 默认为 true，支持拖拽平移和滚轮缩放。设为
+            <code>:interactive="false"</code> 可关闭交互。
           </p>
           <button class="button primary" @click="copyCode">复制集成代码</button>
         </div>

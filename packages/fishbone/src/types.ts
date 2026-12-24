@@ -3,7 +3,8 @@ export interface FishboneNode {
   label: string
   children?: FishboneNode[]
 }
-export type FishbonePreset = 'ocean' | 'classic' | 'forest' | 'sunset' | 'midnight'
+export type FishbonePreset =
+  'ocean' | 'classic' | 'forest' | 'sunset' | 'midnight' | 'industrial' | 'print' | 'ink' | 'report'
 export interface FishboneAppearance {
   headStyle:
     'fish' | 'slim' | 'shark' | 'roundfish' | 'carp' | 'sunfish' | 'triangle' | 'rounded' | 'label'
@@ -13,13 +14,19 @@ export interface FishboneAppearance {
   categoryStyle: 'fin' | 'pill' | 'ribbon' | 'outline'
   causeStyle: 'dot' | 'card' | 'underline'
 }
-export type ResolvedFishboneTheme = FishboneTheme & FishboneAppearance
+export type ResolvedFishboneTheme = FishboneTheme &
+  FishboneAppearance &
+  Required<Pick<FishboneTheme, 'backgroundPattern' | 'patternColor'>>
 export interface FishboneTheme extends Partial<FishboneAppearance> {
   background: string
+  backgroundPattern?: 'plain' | 'grid' | 'dots'
+  patternColor?: string
   spineColor: string
   branchColors: string[]
   textColor: string
   mutedColor: string
+  /** Fixed head width (240–960); omit for automatic sizing. */
+  headWidth?: number
   headBackground: string
   headTextColor: string
   fontFamily: string
@@ -37,8 +44,15 @@ export interface ExportOptions {
   quality?: number
   background?: string
 }
+export interface FishboneView {
+  x: number
+  y: number
+  scale: number
+}
 export interface FishboneHandle {
   exportImage: (options?: ExportOptions) => Promise<Blob>
   download: (options?: ExportOptions) => Promise<void>
   getSvg: () => string
+  resetView: () => void
+  zoomTo: (scale: number) => void
 }

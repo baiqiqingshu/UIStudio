@@ -22,25 +22,29 @@ const shape = (
   lineWidth: 1.5,
   radius: 10
 })
+
+// Activity and decision (fill, stroke, text), then region (fill, text).
+const palettes = {
+  ocean: ['#f0f9f7', '#a3d5cb', '#246f65', '#fff7e6', '#e3bd72', '#886225', '#f1f5fa', '#94a3b8'],
+  classic: ['#ffffff', '#a1a1aa', '#3f3f46', '#f4f4f5', '#71717a', '#3f3f46', '#fafafa', '#71717a'],
+  forest: ['#f1f7ed', '#a6c292', '#49683d', '#faf6df', '#c4b174', '#756435', '#f5f9f0', '#89a38a'],
+  sunset: ['#fff1e9', '#e9b7a0', '#99634e', '#fff5d9', '#e8c581', '#9c7937', '#fff8f3', '#b99c94'],
+  midnight: ['#263d46', '#54857e', '#d7f7ed', '#4a402c', '#ae9667', '#ffe9b1', '#202c3a', '#94a3b8']
+} as const satisfies Record<FlowchartPreset, readonly string[]>
+
 export const flowchartThemes = Object.fromEntries(
-  Object.entries(fishboneThemes).map(([key, source]) => {
+  (Object.keys(palettes) as FlowchartPreset[]).map((key) => {
+    const source = fishboneThemes[key]
+    const p = palettes[key]
     const dark = key === 'midnight'
-    const palettes: Record<string, string[]> = {
-      ocean: ['#f0f9f7', '#a3d5cb', '#246f65', '#fff7e6', '#e3bd72', '#886225', '#f1f5fa'],
-      classic: ['#ffffff', '#a1a1aa', '#3f3f46', '#f4f4f5', '#71717a', '#3f3f46', '#fafafa'],
-      forest: ['#f1f7ed', '#a6c292', '#49683d', '#faf6df', '#c4b174', '#756435', '#f5f9f0'],
-      sunset: ['#fff1e9', '#e9b7a0', '#99634e', '#fff5d9', '#e8c581', '#9c7937', '#fff8f3'],
-      midnight: ['#263d46', '#54857e', '#d7f7ed', '#4a402c', '#ae9667', '#ffe9b1', '#202c3a']
-    }
-    const p = palettes[key]!
     return [
       key,
       {
         background: source.background,
         fontFamily: source.fontFamily,
         fontSize: 15,
-        activity: shape(p[0]!, p[1]!, p[2]!, source.fontFamily),
-        decision: shape(p[3]!, p[4]!, p[5]!, source.fontFamily),
+        activity: shape(p[0], p[1], p[2], source.fontFamily),
+        decision: shape(p[3], p[4], p[5], source.fontFamily),
         start: shape(
           dark ? '#1c6f61' : '#148b78',
           dark ? '#6cc9ad' : '#148b78',
@@ -54,10 +58,10 @@ export const flowchartThemes = Object.fromEntries(
           source.fontFamily
         ),
         region: {
-          fill: p[6]!,
+          fill: p[6],
           stroke: dark ? '#42546b' : '#dfe8ed',
           titleColor: source.textColor,
-          textColor: source.mutedColor
+          textColor: p[7]
         },
         edge: {
           stroke: dark ? '#9eb5c9' : '#8a9eaf',

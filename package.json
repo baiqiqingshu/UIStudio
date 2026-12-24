@@ -1,19 +1,23 @@
 {
-  "name": "ui-studio",
-  "version": "1.2.0",
+  "name": "frontend-library-studio",
+  "version": "1.3.0",
   "private": true,
   "type": "module",
   "workspaces": [
     "packages/*",
-    "apps/*"
+    "demo/web"
   ],
   "scripts": {
-    "dev": "npm run dev -w @ui-studio/web -- --host 127.0.0.1",
-    "build": "npm run build -w @ui-studio/fishbone && npm run build -w @ui-studio/web",
+    "dev": "npm run dev -w @frontend-library-studio/web -- --host 127.0.0.1",
+    "build:lib": "npm run build -w @frontend-library-studio/fishbone-source",
+    "build:demo": "npm run build -w @frontend-library-studio/web",
+    "build:skill": "node scripts/build-skill.mjs",
+    "build": "npm run build:lib && npm run build:demo && npm run build:skill",
+    "pack:lib": "npm pack ./dist/fishbone --pack-destination ./dist",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "check": "npm run typecheck && npm run test && npm run build && node scripts/verify-package.mjs",
+    "check": "npm run build:lib && npm run typecheck && npm run test && npm run build:demo && npm run build:skill && node scripts/verify-package.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

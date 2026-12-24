@@ -168,7 +168,7 @@ test('mixes anatomy styles, persists choices and downloads the same SVG', async 
   const svg = await readFile(filename, 'utf8')
   expect(svg).toContain('data-part="head" data-style="shark"')
   expect(svg).toContain('data-part="spine" data-style="vertebrae"')
-  await page.getByRole('button', { name: '清新海洋 轻盈 · 多彩' }).click()
+  await page.getByRole('button', { name: '清新海洋 轻盈 · 单色' }).click()
   await expect(page.getByLabel('鱼头造型', { exact: true })).toHaveValue('fish')
 })
 

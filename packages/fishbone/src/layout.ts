@@ -105,18 +105,24 @@ export function layoutFishbone(
     78,
     ...categories.map((c) => wrapLabel(c.node.label, 230, titleSize).length * titleSize * 1.4 + 48)
   )
-  const headMetrics = fishHeadMetrics(theme.headStyle)
-  const headText = wrapLabel(data.label, headMetrics.textWidth, size + 3)
+  const headSize = size + 3
+  const headLabelWidth = Math.max(
+    ...data.label.split('\n').map((text) => textWidth(text, headSize))
+  )
+  const headMetrics = fishHeadMetrics(theme.headStyle, theme.headWidth, headLabelWidth)
+  const headText = wrapLabel(data.label, headMetrics.textWidth, headSize)
   const headHeight = Math.max(
     headMetrics.minHeight,
-    (headText.length * (size + 3) * 1.4 + 12) / headMetrics.textHeightRatio
+    (headText.length * headSize * 1.4 + 12) / headMetrics.textHeightRatio
   )
   const spineY = Math.max(titleSpace + topSpan, headHeight / 2 + 20)
   const height = Math.max(spineY + bottomSpan + titleSpace, spineY + headHeight / 2 + 20)
   const lanes: number[] = []
   for (let i = 0; i < Math.ceil(categories.length / 2); i++)
     lanes.push(Math.max(categories[i * 2]?.width ?? 0, categories[i * 2 + 1]?.width ?? 0))
-  const width = Math.max(850, lanes.reduce((sum, item) => sum + item, 0) + 430)
+  const width = Math.max(850, lanes.reduce((sum, item) => sum + item, 0) + headMetrics.width + 130)
+  const headX = width - headMetrics.width - 16
+  const causeWidth = theme.lineWidth * 0.65
   const lines: DiagramLine[] = [],
     labels: DiagramLabel[] = [],
     boxes: DiagramBox[] = []
@@ -126,18 +132,16 @@ export function layoutFishbone(
     x2: number,
     y2: number,
     color: string,
-    thickness = theme.lineWidth,
-    opacity = 1,
+    thickness: number,
     kind: DiagramLine['kind'] = 'connector'
-  ) => lines.push({ x1, y1, x2, y2, color, width: thickness, opacity, kind })
+  ) => lines.push({ x1, y1, x2, y2, color, width: thickness, opacity: 1, kind })
   line(
     74,
     spineY,
-    width - headMetrics.width - 16 + headMetrics.width * 0.22,
+    headX + headMetrics.width * 0.22,
     spineY,
     theme.spineColor,
     theme.lineWidth + 1,
-    1,
     'spine'
   )
   for (const category of categories) {
@@ -150,7 +154,7 @@ export function layoutFishbone(
       tipX = anchorX - 135,
       tipY = spineY + direction * span
     const color = theme.branchColors[category.index % theme.branchColors.length]!
-    line(anchorX, spineY, tipX, tipY, color, theme.lineWidth, 1, 'bone')
+    line(anchorX, spineY, tipX, tipY, color, theme.lineWidth, 'bone')
     const title = wrapLabel(category.node.label, 230, titleSize),
       titleHeight = title.length * titleSize * 1.4 + 32
     const boxY = direction === -1 ? tipY - titleHeight - 8 : tipY + 8
@@ -168,7 +172,7 @@ export function layoutFishbone(
     })
     labels.push({
       x: tipX,
-      y: boxY + titleSize + (direction === 1 && theme.categoryStyle === 'fin' ? 18 : 8),
+      y: boxY + titleSize + 16 + (theme.categoryStyle === 'fin' ? direction * 6 : 0),
       lines: title,
       color,
       size: titleSize,
@@ -189,7 +193,7 @@ export function layoutFishbone(
         lines: row.text,
         color: row.depth === 0 ? theme.textColor : theme.mutedColor,
         size,
-        weight: row.depth === 0 ? 500 : 400,
+        weight: 500,
         anchor: 'start'
       })
       if (row.parent === -1) {
@@ -219,8 +223,7 @@ export function layoutFishbone(
           rib.x,
           y,
           color,
-          theme.lineWidth * 0.65,
-          0.75,
+          causeWidth,
           'cause'
         )
       } else {
@@ -228,39 +231,38 @@ export function layoutFishbone(
           parentRow = category.rows[row.parent]!
         const parentY = parent.y + parentRow.text.length * leading + 3,
           connectorX = pos.x - 10
-        line(connectorX, parentY, connectorX, y, color, theme.lineWidth * 0.6, 0.45)
+        line(connectorX, parentY, connectorX, y, color, causeWidth)
         line(
           connectorX,
           y,
           pos.x + Math.max(...row.text.map((t) => textWidth(t, size))) + 8,
           y,
           color,
-          theme.lineWidth * 0.6,
-          0.45
+          causeWidth
         )
       }
     })
   }
   boxes.push({
     kind: 'head',
-    x: width - headMetrics.width - 16,
+    x: headX,
     y: spineY - headHeight / 2,
     width: headMetrics.width,
     height: headHeight,
     fill: theme.headBackground,
     stroke: theme.spineColor,
-    radius: theme.nodeRadius + 4
+    radius: theme.headStyle === 'label' ? theme.nodeRadius : theme.nodeRadius + 4
   })
   labels.push({
-    x: width - headMetrics.width - 16 + headMetrics.width * headMetrics.textCenter,
+    x: headX + headMetrics.width * headMetrics.textCenter,
     y:
       spineY +
       headHeight * (headMetrics.textY - 0.5) -
-      (headText.length - 1) * (size + 3) * 0.7 +
-      5,
+      (headText.length - 1) * headSize * 0.7 +
+      headSize * 0.3,
     lines: headText,
     color: theme.headTextColor,
-    size: size + 3,
+    size: headSize,
     weight: 600,
     anchor: 'middle'
   })

@@ -1,15 +1,26 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { ChevronDown, ChevronRight, Plus, X } from '@lucide/vue'
-import type { FishboneNode } from '@ui-studio/fishbone'
+import { TREE_LIMITS, type FishboneNode } from '@ui-studio/fishbone'
 defineOptions({ name: 'TreeEditor' })
-defineProps<{ node: FishboneNode; path: number[]; depth?: number }>()
+const props = defineProps<{ node: FishboneNode; path: number[]; depth?: number }>()
 const emit = defineEmits<{
   rename: [path: number[], label: string]
   add: [path: number[]]
   remove: [path: number[]]
 }>()
 const expanded = ref(true)
+const labelLimit = computed(() =>
+  props.path.length === 0 ? TREE_LIMITS.headLabelLength : TREE_LIMITS.labelLength
+)
+function limitLabel(event: Event) {
+  if ((event as InputEvent).isComposing) return
+  const input = event.target as HTMLInputElement
+  const characters = Array.from(input.value)
+  if (characters.length > labelLimit.value) {
+    input.value = characters.slice(0, labelLimit.value).join('')
+  }
+}
 </script>
 <template>
   <div class="tree-node">
@@ -30,7 +41,9 @@ const expanded = ref(true)
       <input
         :value="node.label"
         :aria-label="`节点名称 ${node.label}`"
-        maxlength="120"
+        :title="`最多输入 ${labelLimit} 个字符`"
+        @input="limitLabel"
+        @compositionend="limitLabel"
         @change="emit('rename', path, ($event.target as HTMLInputElement).value)"
       />
       <div class="tree-actions">

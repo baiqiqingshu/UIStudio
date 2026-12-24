@@ -1,5 +1,8 @@
 node_modules/
 dist/
+!/dist/
+/dist/*
+!/dist/fishbone/
 coverage/
 test-results/
 playwright-report/

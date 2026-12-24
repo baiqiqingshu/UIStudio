@@ -1,6 +1,6 @@
 # @ui-studio/fishbone
 
-Vue 3 鱼骨图组件，支持嵌套树数据、五套内置主题、自定义样式和 PNG / JPEG / WebP / SVG 导出。
+Frontend Library Studio 的 Vue 3 图表库。鱼骨图提供九套预设和 PNG / JPEG / WebP / SVG 导出。`@ui-studio/fishbone` 包名保持兼容，安装 `.tgz` 后按下例使用。
 
 v1.1 同时提供 `FlowchartDiagram`，支持活动 / 判断、区域分组、正交箭头连线、按连接优化的自动布局与多列分拆。输入格式为 `{ version: 1, nodes, regions?, edges }`。完整数据接口文档见仓库 `docs/flowchart-data.md`，包内 `schema/flowchart.schema.json` 提供 JSON Schema，可通过 `@ui-studio/fishbone/schema` 访问。
 
@@ -57,14 +57,25 @@ const data = {
 }
 </script>
 <template>
-  <FishboneDiagram ref="diagram" :data="data" preset="ocean" :theme="{ fontSize: 16 }" />
+  <FishboneDiagram
+    ref="diagram"
+    :data="data"
+    preset="industrial"
+    :theme="{ fontSize: 16, headWidth: 440 }"
+  />
   <button @click="diagram.download({ format: 'png', scale: 2 })">下载</button>
 </template>
 ```
 
-Vue >= 3.5；无需引入 CSS。支持 ESM、CommonJS 和 TypeScript 声明。
+Vue `^3.5.0`，无需引入 CSS。支持 ESM、CommonJS、类型声明和浏览器脚本 `fishbone.global.js`（先加载提供 `Vue` 的全局脚本，库暴露 `FishboneVue`）。
 
-Props：`data: FishboneNode`、`preset: 'ocean' | 'classic' | 'forest' | 'sunset' | 'midnight'`、`theme: Partial<FishboneTheme>`。
+鱼骨图必传 `data: FishboneNode`，支持 `preset`、`theme: Partial<FishboneTheme>` 和 `interactive`。预设有 `ocean`（默认）、`classic`、`forest`、`sunset`、`midnight`，另有工业工艺图 `industrial`、黑白印刷 `print`、黑白鱼骨 `ink`、质量报告 `report`；后四种仅适用于鱼骨图。同层默认等色，显式设置多色 `branchColors` 才会循环分色。
+
+选用 `preset="ink"` 可直接得到白底、黑字黑线的标准鱼头、扇形鱼尾、渐细主骨与分支、鱼鳍分类和圆点标记。默认字号 17 px、线宽 2.1 px，鱼头自动适宽。
+
+`theme.background` 设置底色，`backgroundPattern` 选 `plain`（默认）、`grid`、`dots`，`patternColor` 指定图案颜色。透明无图案使用 `{ background: 'transparent', backgroundPattern: 'plain' }`。`headWidth` 为 240–960 像素，不传时按内容自动确定。
+
+默认拖拽移动、滚轮或双指缩放，双击复位。`:interactive="false"` 关闭交互。鱼骨图 Ref 可调用 `zoomTo(1.25)`、`resetView()`，监听 `view-change` 接收 `{ x, y, scale }`。视图变化不影响整图导出。
 
 `theme` 可独立覆盖六项 SVG 造型：
 
@@ -87,6 +98,6 @@ Ref：`getSvg(): string`、`exportImage(options): Promise<Blob>`、`download(opt
 
 也提供不依赖 DOM 的 `renderFishboneSvg(data, preset?, theme?)` 纯渲染函数，用于服务端；浏览器可用 `exportSvgImage` / `downloadSvgImage` 对生成的 SVG 做导出。
 
-数据节点 `{ id?: string, label: string, children?: FishboneNode[] }`。最多 500 节点、12 层、每个标签 120 字符。CSS 颜色、字体族、字体大小、线宽、圆角、分支色均可覆盖。位图最大 32M 像素，超大图使用 SVG。
+数据节点 `{ id?: string, label: string, children?: FishboneNode[] }`。最多 500 节点、12 层，根问题最多 500 个 Unicode 码点，其他标签最多 120 个码点。CSS 颜色、字体族、字体大小、线宽、圆角、分支色均可覆盖。位图最大 32M 像素，超大图使用 SVG。
 
 MIT License。

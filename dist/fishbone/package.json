@@ -1,0 +1,24 @@
+{
+  "name": "@ui-studio/fishbone",
+  "version": "1.3.0",
+  "type": "module",
+  "description": "Vue 3 fishbone and automatic region flowchart diagrams with customizable styles and image export",
+  "license": "MIT",
+  "main": "./fishbone.cjs",
+  "module": "./fishbone.js",
+  "types": "./index.d.ts",
+  "unpkg": "./fishbone.global.js",
+  "jsdelivr": "./fishbone.global.js",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./fishbone.js",
+      "require": "./fishbone.cjs"
+    },
+    "./schema": "./schema/flowchart.schema.json"
+  },
+  "sideEffects": false,
+  "peerDependencies": {
+    "vue": "^3.5.0"
+  }
+}

@@ -1,6 +1,6 @@
-import type { ExportOptions, FishbonePreset } from '../types'
+import type { ExportOptions } from '../types'
 
-export type FlowchartPreset = FishbonePreset
+export type FlowchartPreset = 'ocean' | 'classic' | 'forest' | 'sunset' | 'midnight'
 export type FlowchartNodeType = 'activity' | 'decision' | 'start' | 'end'
 export type FlowchartPort = 'auto' | 'top' | 'right' | 'bottom' | 'left'
 export interface FlowchartShapeStyle {

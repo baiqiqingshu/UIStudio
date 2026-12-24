@@ -1,5 +1,5 @@
 import type { FishboneNode } from './types'
-export const TREE_LIMITS = { nodes: 500, depth: 12, labelLength: 120 }
+export const TREE_LIMITS = { nodes: 500, depth: 12, labelLength: 120, headLabelLength: 500 }
 export function validateTree(data: unknown): asserts data is FishboneNode {
   let count = 0
   const visited = new WeakSet<object>()
@@ -13,8 +13,8 @@ export function validateTree(data: unknown): asserts data is FishboneNode {
     const node = value as Record<string, unknown>
     if (typeof node.label !== 'string' || !node.label.trim())
       throw new Error(`${path}.label 必须是非空字符串`)
-    if (Array.from(node.label).length > TREE_LIMITS.labelLength)
-      throw new Error(`${path}.label 最多 ${TREE_LIMITS.labelLength} 个字符`)
+    const limit = depth === 1 ? TREE_LIMITS.headLabelLength : TREE_LIMITS.labelLength
+    if (Array.from(node.label).length > limit) throw new Error(`${path}.label 最多 ${limit} 个字符`)
     if (node.id !== undefined && typeof node.id !== 'string')
       throw new Error(`${path}.id 必须是字符串`)
     if (node.children !== undefined) {
