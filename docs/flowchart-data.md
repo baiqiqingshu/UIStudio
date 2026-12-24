@@ -78,24 +78,25 @@ import { FlowchartDiagram } from '@ui-studio/vue-diagrams'
 import type { FlowchartData, FlowchartHandle } from '@ui-studio/vue-diagrams'
 
 const chart = ref<FlowchartHandle | null>(null)
-const data: FlowchartData = {
+const data = ref<FlowchartData>({
   version: 1,
   nodes: [{ id: 'task', type: 'activity', label: '处理任务' }],
   edges: []
-}
+})
 </script>
 
 <template>
   <FlowchartDiagram
     ref="chart"
-    :data="data"
-    preset="ocean"
+    v-model:data="data"
+    editable
     :options="{ maxNodesPerColumn: 5, terminalPlacement: 'aligned' }"
-    :theme="{ fontFamily: 'Arial, Microsoft YaHei, sans-serif', decision: { fill: '#fff7e6' } }"
   />
   <button @click="chart?.download({ format: 'png', scale: 2 })">下载</button>
 </template>
 ```
+
+组件默认只读。启用 `editable` 后，点击图中标题、节点、区域文字、连线或标注即可改字，回车或失焦提交，Shift + 回车换行，Esc 取消。校验通过后 `update:data` 返回新的完整数据；校验失败触发 `error`，保留原图。图内编辑框不进入导出。
 
 也可 `app.use(FishbonePlugin)` 全局注册两种图表。组件不需要额外引入 CSS。
 
@@ -115,8 +116,9 @@ const data: FlowchartData = {
 | `maxNodeHeight`     | 320     | 64–600 像素；所有图形的最大高度，包括起止、判断与椭圆                               |
 | `columnGap`         | 64      | 48–200 像素，同区域列间距                                                           |
 | `rowGap`            | 54      | 48–200 像素，节点行间距                                                             |
-| `regionGap`         | 56      | 48–200 像素，区域间距                                                               |
+| `regionGap`         | 56      | 48–200 像素，跨泳道布线留白，泳道始终共边                                           |
 | `padding`           | 40      | 32–120 像素                                                                         |
+| `edgeCrossing`      | bridge  | bridge 跨线桥 / plain 普通折线，不影响路径坐标                                      |
 
 区域横向排列，区域内以连接的拓扑顺序竖向布局；环内保留稳定输入顺序。超过容量后采用折返分列，连续流程在列边界优先同行。之后使用连接代价优化行位置，并在节点周边通道中寻找带折弯代价的避障路径。
 
@@ -124,11 +126,13 @@ const data: FlowchartData = {
 
 布局间距为下限，较长的连线标注会自动增加行距 / 列距以留出文字空间；极密集的标注仍可能需要缩短文字或进一步增大间距。
 
-尺寸上限以 SVG 像素为单位，预览缩放和位图导出倍率不改变布局尺寸。文字先换行，超过高度上限时逐步缩小字号（最低 10 px）；仍无法完整容纳时显示省略号。完整节点文字保留在 SVG `<title>` 中，可悬停查看。标题开关、尺寸上限和区域间距均可在 Demo 自动布局面板调整。
+尺寸上限以 SVG 像素为单位，预览缩放和位图导出倍率不改变布局尺寸。文字先换行，超过高度上限时逐步缩小字号（最低 10 px）；仍无法完整容纳时显示省略号。完整节点文字保留在 SVG `<title>` 中，可悬停查看。在 Demo 的标题输入框旁切换标题显示，在自动布局面板调整尺寸上限和区域间距。
 
 ## 自定义样式与字体
 
-`preset` 支持 ocean / classic / forest / sunset / midnight，`theme` 可深度覆盖其分类样式。
+流程图默认预设为云龙（`yunlong`），另可选 `ocean` / `classic` / `forest` / `sunset` / `midnight` / `mono`。云龙使用水平渐变、外置判断与起止文字和开放箭头；显式 `fill` 会替代对应渐变。`theme` 可深度覆盖分类样式。
+
+`region.fill` 设置表头，泳道主体透出画布背景。`layoutFlowchart` 返回的区域 `x`、`width` 为内容安全区，`lane` 为实际泳道外框。
 
 ```ts
 const theme = {
@@ -137,7 +141,7 @@ const theme = {
   fontSize: 16,
   activity: { fill: '#eefaf5', stroke: '#6ca990', textColor: '#315f4d', radius: 12 },
   decision: { fill: '#fff1d8', textColor: '#8d6427', fontWeight: 700, fontSize: 18 },
-  start: { fill: '#148b78', textColor: '#ffffff' },
+  start: { fill: '#148b78', textColor: '#333333' },
   end: { fill: '#eef2f7', textColor: '#536579' },
   region: { fill: '#f5f8fa', stroke: '#dbe5eb', titleColor: '#5b7182', textColor: '#8495a4' },
   edge: { stroke: '#8298aa', textColor: '#647c8e', lineWidth: 1.8, arrow: true }
@@ -162,7 +166,7 @@ import {
   exportSvgImage
 } from '@ui-studio/vue-diagrams'
 validateFlowchart(data)
-const svg = renderFlowchartSvg(data, 'ocean', theme, { maxNodesPerColumn: 4 })
+const svg = renderFlowchartSvg(data, 'yunlong', theme, { maxNodesPerColumn: 4 })
 const geometry = layoutFlowchart(data) // 节点、区域、连线路径坐标
 const blob = await exportSvgImage(svg, { format: 'webp' }) // 浏览器端
 ```

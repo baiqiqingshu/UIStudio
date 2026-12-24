@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   FlowchartDiagram,
+  defaultFlowchartPreset,
   layoutFlowchart,
   validateFlowchart,
   resolveFlowchartTheme,
@@ -17,14 +18,17 @@ import {
 } from '@ui-studio/vue-diagrams'
 import {
   ArrowDownToLine,
+  ArrowRight,
   ArrowUpRight,
   Check,
   ChevronDown,
   Code2,
   Diamond,
+  Info,
   Layers,
   Maximize2,
   Minus,
+  PencilLine,
   Plus,
   RotateCcw,
   Settings2,
@@ -36,10 +40,11 @@ import { flowExamples } from './flowExamples'
 import ColorInput from './ColorInput.vue'
 import './flowchart.css'
 
+const STORAGE_KEY = 'ui-studio:flowchart:v1'
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value))
 const data = ref<FlowchartData>(clone(flowExamples[0]!.data))
 const exampleIndex = ref(0),
-  preset = ref<FlowchartPreset>('ocean')
+  preset = ref<FlowchartPreset>(defaultFlowchartPreset)
 const theme = ref<FlowchartThemeOverrides>({}),
   options = ref<Partial<FlowchartLayoutOptions>>({})
 const saveStatus = ref('已自动保存'),
@@ -54,15 +59,16 @@ const notify = (message: string) => {
   }, 4000)
 }
 try {
-  const saved = localStorage.getItem('ui-studio:flowchart:v1')
+  const saved = localStorage.getItem(STORAGE_KEY)
   if (saved) {
     const state = JSON.parse(saved)
+    const savedPreset = state.preset ?? defaultFlowchartPreset
     validateFlowchart(state.data)
-    resolveFlowchartTheme(state.preset, state.theme)
+    resolveFlowchartTheme(savedPreset, state.theme)
     resolveFlowchartOptions(state.options)
     data.value = state.data
     theme.value = state.theme ?? {}
-    preset.value = state.preset
+    preset.value = savedPreset
     options.value = state.options ?? {}
     if (Number.isInteger(state.exampleIndex) && flowExamples[state.exampleIndex])
       exampleIndex.value = state.exampleIndex
@@ -70,38 +76,53 @@ try {
 } catch {
   saveStatus.value = '已恢复默认示例'
 }
+function flushSave() {
+  if (saveTimer === undefined) return
+  clearTimeout(saveTimer)
+  saveTimer = undefined
+  try {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        data: data.value,
+        preset: preset.value,
+        theme: theme.value,
+        options: options.value,
+        exampleIndex: exampleIndex.value
+      })
+    )
+    saveStatus.value = '已自动保存'
+  } catch {
+    saveStatus.value = '本地存储不可用'
+  }
+}
 watch(
   [data, preset, theme, options, exampleIndex],
   () => {
     saveStatus.value = '正在保存…'
     clearTimeout(saveTimer)
-    saveTimer = setTimeout(() => {
-      try {
-        localStorage.setItem(
-          'ui-studio:flowchart:v1',
-          JSON.stringify({
-            data: data.value,
-            preset: preset.value,
-            theme: theme.value,
-            options: options.value,
-            exampleIndex: exampleIndex.value
-          })
-        )
-        saveStatus.value = '已自动保存'
-      } catch {
-        saveStatus.value = '本地存储不可用'
-      }
-    }, 350)
+    saveTimer = setTimeout(flushSave, 350)
   },
-  { deep: true }
+  { flush: 'sync' }
 )
 
 const editorTab = ref<'form' | 'json'>('form'),
   formTab = ref<'nodes' | 'regions' | 'edges'>('nodes')
-const json = ref(JSON.stringify(data.value, null, 2)),
+const appliedJson = computed(() => JSON.stringify(data.value, null, 2))
+const jsonDraft = ref<string>(),
   jsonError = ref('')
+const jsonDirty = computed(() => jsonDraft.value !== undefined)
+const draftHint = 'JSON 有未应用的修改，请先应用或放弃'
+const json = computed({
+  get: () => jsonDraft.value ?? appliedJson.value,
+  set: (value: string) => {
+    jsonDraft.value = value === appliedJson.value ? undefined : value
+    jsonError.value = ''
+  }
+})
 const diagram = ref<FlowchartHandle | null>(null),
-  canvas = ref<HTMLElement | null>(null)
+  canvas = ref<HTMLElement | null>(null),
+  themeGrid = ref<HTMLElement | null>(null)
 const layout = computed(() => {
   try {
     return layoutFlowchart(data.value, preset.value, theme.value, options.value)
@@ -116,19 +137,25 @@ const zoom = ref(100),
   canvasHeight = ref(600)
 const fittedWidth = computed(() =>
   layout.value
-    ? Math.min(
-        canvasWidth.value - 48,
-        ((canvasHeight.value - 44) * layout.value.width) / layout.value.height
-      )
-    : canvasWidth.value - 48
+    ? Math.min(canvasWidth.value, (canvasHeight.value * layout.value.width) / layout.value.height)
+    : canvasWidth.value
 )
 const shapeNames = { activity: '活动', decision: '判断', start: '开始', end: '结束' }
 const themeNames: Record<FlowchartPreset, string> = {
+  yunlong: '云龙',
   ocean: '清新海洋',
   classic: '经典极简',
   forest: '自然森林',
   sunset: '落日暖光',
-  midnight: '深邃夜色'
+  midnight: '深邃夜色',
+  mono: '黑白'
+}
+const thumbnailGradients = {
+  activity: ['#ffe8d0', flowchartThemes.yunlong.activity.fill, '#fffefe'],
+  decision: ['#97d077', flowchartThemes.yunlong.decision.fill, '#dff1d4']
+}
+function thumbnailFill(key: FlowchartPreset, part: keyof typeof thumbnailGradients) {
+  return key === 'yunlong' ? `url(#flow-thumb-${part})` : flowchartThemes[key][part].fill
 }
 const showCustom = ref(false),
   styleTarget = ref<'activity' | 'decision' | 'start' | 'end' | 'region' | 'edge'>('activity')
@@ -141,8 +168,8 @@ const colorFields = computed(() =>
       ]
     : styleTarget.value === 'region'
       ? [
-          { key: 'fill', name: '区域色块' },
-          { key: 'stroke', name: '区域边框' },
+          { key: 'fill', name: '泳道表头' },
+          { key: 'stroke', name: '泳道边框' },
           { key: 'titleColor', name: '标题文字' },
           { key: 'textColor', name: '标注文字' }
         ]
@@ -194,6 +221,7 @@ function trapFocus(event: KeyboardEvent) {
 }
 let observer: ResizeObserver | undefined
 onMounted(() => {
+  window.addEventListener('pagehide', flushSave)
   observer = new ResizeObserver((entries) => {
     const rect = entries[0]?.contentRect
     if (rect) {
@@ -205,20 +233,39 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   observer?.disconnect()
-  clearTimeout(saveTimer)
+  window.removeEventListener('pagehide', flushSave)
+  flushSave()
   clearTimeout(noticeTimer)
 })
+function canEditData() {
+  if (!jsonDirty.value) return true
+  notify(draftHint)
+  return false
+}
+function commitData(next: FlowchartData) {
+  if (canEditData()) data.value = next
+}
 function mutate(update: (next: FlowchartData) => void) {
   const next = clone(data.value)
   update(next)
   try {
+    // 文本上限由校验器按码点计算，避免原生 maxlength 按 UTF-16 单元截断。
     validateFlowchart(next)
-    data.value = next
-    jsonError.value = ''
-    if (editorTab.value === 'form') json.value = JSON.stringify(next, null, 2)
+    commitData(next)
   } catch (error) {
     notify((error as Error).message)
   }
+}
+function changeTitle(event: Event) {
+  const input = event.target as HTMLInputElement
+  const title = input.value.trim()
+  if (title !== (data.value.title ?? '')) {
+    mutate((next) => {
+      if (title) next.title = title
+      else delete next.title
+    })
+  }
+  input.value = data.value.title ?? ''
 }
 function changeNode(id: string, key: string, value: string) {
   mutate((next) => {
@@ -291,25 +338,28 @@ function changeEdge(index: number, key: string, value: string | boolean) {
   })
 }
 function switchEditor(tab: 'form' | 'json') {
-  if (tab === 'json') json.value = JSON.stringify(data.value, null, 2)
+  if (tab === 'form' && !canEditData()) return
   editorTab.value = tab
+}
+function discardJson() {
+  jsonDraft.value = undefined
+  jsonError.value = ''
 }
 function applyJson() {
   try {
     const next: unknown = JSON.parse(json.value)
     validateFlowchart(next)
     data.value = next
-    jsonError.value = ''
+    discardJson()
     notify('流程图数据已更新')
   } catch (error) {
     jsonError.value = (error as Error).message
   }
 }
 function loadExample(index: number) {
+  if (!canEditData()) return
   exampleIndex.value = index
   data.value = clone(flowExamples[index]!.data)
-  json.value = JSON.stringify(data.value, null, 2)
-  jsonError.value = ''
   zoom.value = 100
   showTemplates.value = false
 }
@@ -351,9 +401,7 @@ function changePreset(key: FlowchartPreset) {
   theme.value = {}
 }
 function downloadJson() {
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify(data.value, null, 2)], { type: 'application/json' })
-  )
+  const url = URL.createObjectURL(new Blob([appliedJson.value], { type: 'application/json' }))
   const link = document.createElement('a')
   link.href = url
   link.download = 'flowchart-data.json'
@@ -385,38 +433,41 @@ async function fullscreen() {
     notify('当前浏览器无法进入全屏')
   }
 }
-const code = `<script setup lang="ts">
+const scriptJson = (value: unknown) => JSON.stringify(value, null, 2).replace(/</g, '\\u003c')
+const code = computed(
+  () => `<script setup lang="ts">
 import { ref } from 'vue'
 import { FlowchartDiagram } from '@ui-studio/vue-diagrams'
-import type { FlowchartData, FlowchartHandle } from '@ui-studio/vue-diagrams'
+import type {
+  FlowchartData,
+  FlowchartHandle,
+  FlowchartLayoutOptions,
+  FlowchartThemeOverrides
+} from '@ui-studio/vue-diagrams'
+
 const diagram = ref<FlowchartHandle | null>(null)
-const data: FlowchartData = {
-  version: 1,
-  regions: [{ id: 'team', label: '处理区域', description: '区域标注' }],
-  nodes: [
-    { id: 'start', type: 'start', label: '开始' },
-    { id: 'task', type: 'activity', label: '处理任务', regionId: 'team' },
-    { id: 'check', type: 'decision', label: '通过？', regionId: 'team' },
-    { id: 'end', type: 'end', label: '结束' }
-  ],
-  edges: [
-    { source: 'start', target: 'task' },
-    { source: 'task', target: 'check' },
-    { source: 'check', target: 'end', label: '是' },
-    { source: 'check', target: 'task', label: '否',
-      sourcePort: 'right', targetPort: 'right' }
-  ]
-}
+// 数据接口 version: 1，图上编辑通过 v-model:data 更新完整数据。
+const data = ref<FlowchartData>(${scriptJson(data.value)})
+const preset = ${scriptJson(preset.value)}
+const theme: FlowchartThemeOverrides = ${scriptJson(theme.value)}
+const options: Partial<FlowchartLayoutOptions> = ${scriptJson(options.value)}
 <\/script>
+
 <template>
-  <FlowchartDiagram ref="diagram" :data="data" preset="ocean"
-    :options="{ maxNodesPerColumn: 5, optimizeAlignment: true }"
-    :theme="{ decision: { fill: '#fff7e6', textColor: '#886225' } }" />
+  <FlowchartDiagram
+    ref="diagram"
+    v-model:data="data"
+    editable
+    :preset="preset"
+    :theme="theme"
+    :options="options"
+  />
   <button @click="diagram?.download({ format: 'png', scale: 2 })">下载</button>
 </template>`
+)
 async function copyCode() {
   try {
-    await navigator.clipboard.writeText(code)
+    await navigator.clipboard.writeText(code.value)
     notify('流程图集成代码已复制')
   } catch {
     notify('请手动复制集成代码')
@@ -435,11 +486,7 @@ defineExpose({
 <template>
   <main class="flow-workbench" @keydown="trapFocus">
     <section class="page-heading">
-      <div>
-        <div class="eyebrow"><span />让流程自然成形</div>
-        <h1>流程图工作台<span class="demo-tag">NEW</span></h1>
-        <p>用结构化数据描述业务，让布局与连线自动完成。</p>
-      </div>
+      <h1>流程图工作台<span class="demo-tag">NEW</span></h1>
       <div class="heading-actions">
         <button class="button secondary" @click="loadExample(exampleIndex)">
           <RotateCcw :size="15" />重置示例</button
@@ -454,6 +501,7 @@ defineExpose({
         ><select
           aria-label="选择流程图示例"
           :value="exampleIndex"
+          :disabled="jsonDirty"
           @change="loadExample(Number(($event.target as HTMLSelectElement).value))"
         >
           <option v-for="(example, i) in flowExamples" :key="i" :value="i">
@@ -473,14 +521,47 @@ defineExpose({
             <h2>结构化数据</h2>
             <span class="count-badge">v1</span>
           </div>
-          <button class="icon-button" aria-label="下载流程图 JSON" @click="downloadJson">
+          <button
+            class="icon-button"
+            aria-label="下载流程图 JSON"
+            title="下载流程图 JSON"
+            @click="downloadJson"
+          >
             <ArrowDownToLine :size="16" />
           </button>
         </div>
+        <div class="flow-title-field">
+          <label for="flow-title">流程图标题</label>
+          <label class="flow-checkbox" title="默认隐藏，导出遵循此设置">
+            <input
+              type="checkbox"
+              aria-label="显示流程图标题"
+              :checked="currentOptions.showTitle"
+              @change="setOption('showTitle', ($event.target as HTMLInputElement).checked)"
+            />显示流程图标题
+          </label>
+          <input
+            id="flow-title"
+            class="flow-field"
+            :value="data.title ?? ''"
+            :disabled="jsonDirty"
+            placeholder="可选，最多 120 个字符"
+            @change="changeTitle"
+          />
+        </div>
         <div class="editor-tabs">
-          <button :class="{ selected: editorTab === 'form' }" @click="switchEditor('form')">
-            <Workflow :size="14" />结构编辑</button
-          ><button :class="{ selected: editorTab === 'json' }" @click="switchEditor('json')">
+          <button
+            :class="{ selected: editorTab === 'form' }"
+            :aria-pressed="editorTab === 'form'"
+            @click="switchEditor('form')"
+          >
+            <Workflow :size="14" />结构编辑
+          </button>
+          <button
+            :class="{ selected: editorTab === 'json' }"
+            :aria-pressed="editorTab === 'json'"
+            @click="switchEditor('json')"
+          >
             <Code2 :size="14" />JSON 编辑
           </button>
         </div>
@@ -490,6 +571,7 @@ defineExpose({
               v-for="tab in ['nodes', 'regions', 'edges'] as const"
               :key="tab"
               :class="{ active: formTab === tab }"
+              :aria-pressed="formTab === tab"
               @click="formTab = tab"
             >
               {{ { nodes: '节点', regions: '区域', edges: '连线' }[tab]
@@ -502,7 +584,7 @@ defineExpose({
               }}</span>
             </button>
           </div>
-          <div class="flow-form-content">
+          <div :key="formTab" class="flow-form-content">
             <template v-if="formTab === 'nodes'"
               ><p class="flow-hint">节点 ID 用于连接，修改名称后失焦应用。</p>
               <div v-for="node in data.nodes" :key="node.id" class="flow-form-item">
@@ -517,14 +599,13 @@ defineExpose({
                     :aria-label="`删除流程节点 ${node.id}`"
                     @click="deleteNode(node.id)"
                   >
-                    <X :size="12" />
+                    <X :size="14" />
                   </button>
                 </div>
                 <input
                   class="flow-field"
                   :aria-label="`流程节点名称 ${node.id}`"
                   :value="node.label"
-                  maxlength="120"
                   @change="changeNode(node.id, 'label', ($event.target as HTMLInputElement).value)"
                 />
                 <div class="flow-inline-fields">
@@ -540,6 +621,7 @@ defineExpose({
                     </option></select
                   ><select
                     v-if="!['start', 'end'].includes(node.type)"
+                    class="flow-node-region"
                     :aria-label="`所属区域 ${node.id}`"
                     :value="node.regionId ?? ''"
                     @change="
@@ -581,7 +663,7 @@ defineExpose({
                     :aria-label="`删除流程区域 ${region.id}`"
                     @click="deleteRegion(region.id)"
                   >
-                    <X :size="12" />
+                    <X :size="14" />
                   </button>
                 </div>
                 <label
@@ -589,7 +671,6 @@ defineExpose({
                     class="flow-field"
                     :aria-label="`区域名称 ${region.id}`"
                     :value="region.label"
-                    maxlength="120"
                     @change="
                       changeRegion(region.id, 'label', ($event.target as HTMLInputElement).value)
                     " /></label
@@ -598,7 +679,6 @@ defineExpose({
                     class="flow-field"
                     :aria-label="`区域标注 ${region.id}`"
                     :value="region.description"
-                    maxlength="120"
                     placeholder="可选的区域说明"
                     @change="
                       changeRegion(
@@ -627,7 +707,7 @@ defineExpose({
                     :aria-label="`删除连线 ${index + 1}`"
                     @click="mutate((next) => next.edges.splice(index, 1))"
                   >
-                    <X :size="12" />
+                    <X :size="14" />
                   </button>
                 </div>
                 <div class="flow-inline-fields">
@@ -640,9 +720,10 @@ defineExpose({
                   >
                     <option v-for="node in data.nodes" :key="node.id" :value="node.id">
                       {{ node.label }}
-                    </option></select
-                  ><span>→</span
-                  ><select
+                    </option>
+                  </select>
+                  <ArrowRight :size="14" />
+                  <select
                     :aria-label="`连线终点 ${index + 1}`"
                     :value="edge.target"
                     @change="
@@ -658,7 +739,6 @@ defineExpose({
                   class="flow-field"
                   :aria-label="`连线标注 ${index + 1}`"
                   :value="edge.label"
-                  maxlength="120"
                   placeholder="标注（如：是 / 否）"
                   @change="changeEdge(index, 'label', ($event.target as HTMLInputElement).value)"
                 />
@@ -721,25 +801,46 @@ defineExpose({
           </div></template
         >
         <div v-else class="json-content flow-json">
-          <textarea v-model="json" aria-label="流程图结构化 JSON" spellcheck="false" />
-          <div v-if="jsonError" class="json-error" role="alert">{{ jsonError }}</div>
-          <button class="button primary" @click="applyJson">
-            <Check :size="15" />应用流程数据
-          </button>
-          <p>必需字段：version、nodes、edges。regions 可选。</p>
+          <textarea
+            v-model="json"
+            aria-label="流程图结构化 JSON"
+            :aria-invalid="!!jsonError"
+            :aria-describedby="jsonError ? 'flow-json-error' : undefined"
+            spellcheck="false"
+          />
+          <div v-if="jsonError" id="flow-json-error" class="json-error" role="alert">
+            {{ jsonError }}
+          </div>
+          <div class="flow-json-actions">
+            <button v-if="jsonDirty" class="button secondary" @click="discardJson">放弃修改</button>
+            <button class="button primary" :disabled="!jsonDirty" @click="applyJson">
+              <Check :size="15" />应用流程数据
+            </button>
+          </div>
+          <p v-if="jsonDirty">草稿不会自动保存，预览与导出使用已应用的数据。</p>
+          <p v-else>必需字段：version、nodes、edges。regions 可选。</p>
         </div>
         <div class="editor-footer">
-          <span class="status-dot" />{{ saveStatus
-          }}<span class="local-label">仅保存在此浏览器</span>
+          <span class="status-dot" />{{ jsonDirty ? 'JSON 待应用' : saveStatus }}
+          <span class="local-label">{{ jsonDirty ? '草稿未保存' : '仅保存在此浏览器' }}</span>
         </div>
       </section>
       <div class="visual-column">
         <section class="card flow-preview">
           <div class="preview-toolbar">
-            <div class="preview-tabs">
-              <button class="selected"><Workflow :size="15" />流程图预览</button>
-            </div>
-            <span class="live-badge"><span />自动布局 · 正交连线</span>
+            <h2><Workflow :size="17" />流程图预览</h2>
+            <span class="flow-edit-hint" :class="{ pending: jsonDirty }" role="status">
+              <PencilLine v-if="!jsonDirty" :size="14" />
+              {{ jsonDirty ? draftHint : '点击图中文字编辑' }}
+            </span>
+            <button
+              class="flow-theme-jump"
+              title="切换流程图主题"
+              aria-controls="flow-theme-grid"
+              @click="themeGrid?.focus()"
+            >
+              当前主题：{{ themeNames[preset] }}<ChevronDown :size="14" />
+            </button>
           </div>
           <div ref="canvas" class="flow-canvas">
             <div class="flow-canvas-scroll">
@@ -753,9 +854,11 @@ defineExpose({
                 <FlowchartDiagram
                   ref="diagram"
                   :data="data"
+                  :editable="!jsonDirty"
                   :preset="preset"
                   :theme="theme"
                   :options="options"
+                  @update:data="commitData"
                   @error="(error) => notify(error.message)"
                 />
               </div>
@@ -801,19 +904,10 @@ defineExpose({
             <div>
               <Settings2 :size="17" />
               <h2>自动布局</h2>
-              <span class="subtle-label">在秩序与效率之间取得平衡</span>
             </div>
             <button class="text-button" @click="options = {}">恢复默认</button>
           </div>
           <div class="flow-layout-fields">
-            <label class="flow-toggle flow-title-toggle"
-              ><input
-                type="checkbox"
-                aria-label="显示流程图标题"
-                :checked="currentOptions.showTitle"
-                @change="setOption('showTitle', ($event.target as HTMLInputElement).checked)"
-              /><span>显示流程图标题<small>默认隐藏，导出遵循此设置</small></span></label
-            >
             <label
               >图形最大宽度<input
                 type="number"
@@ -837,7 +931,7 @@ defineExpose({
                 "
             /></label>
             <label
-              >区域间距<input
+              >跨泳道留白<input
                 type="number"
                 aria-label="流程图区域间距"
                 min="48"
@@ -891,6 +985,18 @@ defineExpose({
                 :checked="currentOptions.balanceRegions"
                 @change="setOption('balanceRegions', ($event.target as HTMLInputElement).checked)"
               /><span>自动均衡分列<small>较长区域参考其他区域拆分</small></span></label
+            ><label class="flow-toggle"
+              ><input
+                type="checkbox"
+                aria-label="跨线桥"
+                :checked="currentOptions.edgeCrossing !== 'plain'"
+                @change="
+                  setOption(
+                    'edgeCrossing',
+                    ($event.target as HTMLInputElement).checked ? 'bridge' : 'plain'
+                  )
+                "
+              /><span>跨线桥<small>区分交叉与汇合</small></span></label
             >
             <div class="flow-layout-summary">
               <strong>{{
@@ -900,8 +1006,8 @@ defineExpose({
             </div>
           </div>
           <p class="flow-hint flow-layout-hint">
-            尺寸以 px
-            为单位；间距为最小值，长连线标注会自动预留空间。超过尺寸的文字缩小或省略，可悬停查看全文。
+            相邻区域共边，形成连续泳道。尺寸以 px 为单位；间距为最小值，长连线标注会自动预留空间。
+            超过尺寸的文字缩小或省略，可悬停查看全文。
           </p>
         </section>
         <section class="styles-panel card">
@@ -910,11 +1016,22 @@ defineExpose({
               <SlidersHorizontal :size="17" />
               <h2>流程图样式</h2>
             </div>
-            <button class="text-button" @click="showCustom = !showCustom">
+            <button
+              class="text-button"
+              :aria-expanded="showCustom"
+              @click="showCustom = !showCustom"
+            >
               自定义图形与文字<ChevronDown :size="14" :class="{ rotated: showCustom }" />
             </button>
           </div>
-          <div class="theme-grid">
+          <div
+            id="flow-theme-grid"
+            ref="themeGrid"
+            class="theme-grid"
+            tabindex="-1"
+            role="group"
+            aria-label="流程图主题"
+          >
             <button
               v-for="(name, key) in themeNames"
               :key="key"
@@ -924,35 +1041,61 @@ defineExpose({
               @click="changePreset(key)"
             >
               <div class="theme-thumbnail" :style="{ background: flowchartThemes[key].background }">
-                <svg viewBox="0 0 130 62" aria-hidden="true">
+                <svg viewBox="0 0 114 60" aria-hidden="true">
+                  <defs v-if="key === 'yunlong'">
+                    <linearGradient
+                      v-for="(stops, part) in thumbnailGradients"
+                      :id="`flow-thumb-${part}`"
+                      :key="part"
+                      x2="1"
+                      y2="0"
+                    >
+                      <stop
+                        v-for="(color, i) in stops"
+                        :key="i"
+                        :offset="i / 2"
+                        :stop-color="color"
+                      />
+                    </linearGradient>
+                  </defs>
                   <rect
-                    x="10"
-                    y="6"
-                    width="75"
-                    height="50"
-                    rx="5"
+                    x="5"
+                    y="4"
+                    width="104"
+                    height="9"
                     :fill="flowchartThemes[key].region.fill"
+                  />
+                  <path
+                    d="M5 4H109V56H5Z M5 13H109 M57 4V56"
+                    fill="none"
                     :stroke="flowchartThemes[key].region.stroke"
                   />
-                  <path d="M39 21v18h45" fill="none" :stroke="flowchartThemes[key].edge.stroke" />
+                  <path
+                    d="M34 32v8h32m-5-4 5 4-5 4"
+                    fill="none"
+                    :stroke="flowchartThemes[key].edge.stroke"
+                    stroke-width="1.5"
+                  />
                   <rect
-                    x="25"
-                    y="13"
-                    width="28"
-                    height="13"
+                    x="16"
+                    y="18"
+                    width="36"
+                    height="14"
                     rx="3"
-                    :fill="flowchartThemes[key].activity.fill"
+                    :fill="thumbnailFill(key, 'activity')"
                     :stroke="flowchartThemes[key].activity.stroke"
                   />
                   <path
-                    d="M85 28l17 11-17 11-17-11z"
-                    :fill="flowchartThemes[key].decision.fill"
+                    d="M85 27l19 13-19 13-19-13z"
+                    :fill="thumbnailFill(key, 'decision')"
                     :stroke="flowchartThemes[key].decision.stroke"
                   /></svg
                 ><span v-if="preset === key" class="theme-check"><Check :size="11" /></span>
               </div>
-              <strong>{{ name }}</strong
-              ><span>{{ key === 'midnight' ? '深色画布' : '图形与区域配色' }}</span>
+              <strong>{{ name }}</strong>
+              <span v-if="key === defaultFlowchartPreset" class="flow-default">默认</span>
+              <span v-else-if="key === 'mono'">白底 · 灰阶</span>
+              <span v-else>{{ key === 'midnight' ? '深色画布' : '图形与区域配色' }}</span>
             </button>
           </div>
           <div v-if="showCustom" class="custom-settings">
@@ -1003,6 +1146,7 @@ defineExpose({
                 }"
                 :key="key"
                 :class="{ active: styleTarget === key }"
+                :aria-pressed="styleTarget === key"
                 @click="styleTarget = key"
               >
                 {{ name }}
@@ -1067,15 +1211,14 @@ defineExpose({
     </div>
     <footer class="page-footer">
       <span
-        ><Workflow :size="15" />结构化数据<span class="divider-dot">→</span>自动布局<span
-          class="divider-dot"
-          >→</span
-        >图片导出</span
+        ><Workflow :size="15" />结构化数据<ArrowRight :size="14" />自动布局<ArrowRight
+          :size="14"
+        />图片导出</span
       ><button class="text-button" @click="showDocs = true">
         流程图组件集成指南<ArrowUpRight :size="12" />
       </button>
     </footer>
-    <div v-if="notice" class="toast" role="status"><Check :size="17" />{{ notice }}</div>
+    <div v-if="notice" class="toast" role="status"><Info :size="17" />{{ notice }}</div>
     <div v-if="showExport" class="modal-backdrop" @click.self="closeModals">
       <section
         class="modal flow-modal"

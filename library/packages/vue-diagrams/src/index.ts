@@ -6,6 +6,7 @@ export { layoutFlowchart } from './flowchart/layout'
 export { renderFlowchartSvg } from './flowchart/svg'
 export { validateFlowchart, FLOWCHART_LIMITS } from './flowchart/validate'
 export {
+  defaultFlowchartPreset,
   flowchartThemes,
   resolveFlowchartTheme,
   defaultFlowchartOptions,

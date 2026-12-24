@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import {
   FishboneDiagram,
+  fishboneThemes,
+  resolveTheme,
   TREE_LIMITS,
   type FishboneHandle,
   type FishboneNode,
@@ -15,6 +17,21 @@ import panelSource from './FishboneStylePanel.vue?raw'
 const diagram = useTemplateRef<FishboneHandle>('diagram')
 const preset = ref<FishbonePreset>('ink')
 const theme = ref<Partial<FishboneTheme>>({})
+const styleKey = 'ui-studio:offline:fishbone:style:v1'
+try {
+  const stored = localStorage.getItem(styleKey)
+  if (stored) {
+    const saved = JSON.parse(stored)
+    if (Object.prototype.hasOwnProperty.call(fishboneThemes, saved.preset)) {
+      resolveTheme(saved.preset, saved.theme)
+      preset.value = saved.preset
+      theme.value = saved.theme ?? {}
+    }
+  }
+} catch {
+  // 缓存失效或浏览器禁用存储时使用默认样式。
+}
+
 const data = ref<FishboneNode>({
   label: '机加工尺寸超差',
   children: [
@@ -117,6 +134,14 @@ const sources = {
   数据: () => JSON.stringify(data.value, null, 2),
   SVG: () => getDiagram().getSvg()
 }
+
+watch([preset, theme], () => {
+  try {
+    localStorage.setItem(styleKey, sources.样式配置())
+  } catch {
+    // 离线页面无法写入存储时仍可编辑和复制。
+  }
+})
 
 const busy = ref(false)
 const feedback = ref('')

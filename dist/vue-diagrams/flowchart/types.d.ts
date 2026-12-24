@@ -1,5 +1,5 @@
 import { ExportOptions } from '../types';
-export type FlowchartPreset = 'ocean' | 'classic' | 'forest' | 'sunset' | 'midnight';
+export type FlowchartPreset = 'yunlong' | 'mono' | 'ocean' | 'classic' | 'forest' | 'sunset' | 'midnight';
 export type FlowchartNodeType = 'activity' | 'decision' | 'start' | 'end';
 export type FlowchartPort = 'auto' | 'top' | 'right' | 'bottom' | 'left';
 export interface FlowchartShapeStyle {
@@ -93,6 +93,8 @@ export interface FlowchartLayoutOptions {
     balanceRegions: boolean;
     /** aligned: top/bottom on one axis; left: shared left axis; auto: normal grid cells. */
     terminalPlacement: 'aligned' | 'left' | 'auto';
+    /** Display only; defaults to bridge without changing routed points. */
+    edgeCrossing?: 'bridge' | 'plain';
 }
 export interface FlowchartHandle {
     getSvg: () => string;
@@ -111,12 +113,16 @@ export interface FlowchartBox {
 }
 export interface FlowchartPlacedNode extends FlowchartBox {
     node: FlowchartNode;
+    /** Absolute shape bounds when the routing box also contains an outside caption. */
+    symbol?: FlowchartBox;
     style: FlowchartShapeStyle;
     lines: string[];
     row: number;
     column: number;
 }
 export interface FlowchartPlacedRegion extends FlowchartBox {
+    /** Shared-edge swimlane bounds; the region itself remains the content safe area. */
+    lane?: FlowchartBox;
     region: FlowchartRegion;
     style: FlowchartRegionStyle;
     titleLines: string[];

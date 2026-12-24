@@ -2,10 +2,13 @@
 
 前端库工作室。Vue 3 鱼骨图与流程图支持交互预览、结构化数据、纯 SVG 渲染和图片导出。
 
+**1.5.0 流程图**：默认使用云龙主题。需要沿用旧配色时显式传 `preset="ocean"`；鱼骨图默认值不变。两种图均新增 `preset="mono"`（黑白），流程图按部门绘制连续共边泳道。
+
 **升级到 1.4.0**：旧用户需将项目依赖和导入语句中的 `@ui-studio/fishbone` 改为 `@ui-studio/vue-diagrams`。
 
-- **想直接体验或复制代码**：下载并打开 [skill 内的单文件示例](.agents/skills/frontend-library-studio/index.html)。Vue 和图表库都已内联，离线可用。
+- **想直接体验或复制代码**：下载并打开 [skill 内的单文件示例](.agents/skills/frontend-library-studio/index.html)。Vue 和图表库都已内联，离线可用。默认打开流程图，可切换至鱼骨图。
 - **接入已有 Vue 项目**：优先使用 [Vue 样式面板](.agents/skills/frontend-library-studio/assets/FishboneStylePanel.vue) 和 [完整示例](.agents/skills/frontend-library-studio/assets/FishboneExample.vue)，无需重新制作背景、鱼头、线条等设置界面。[Agent 接入指引](.agents/skills/frontend-library-studio/SKILL.md)。
+- **可编辑流程图**：使用 [流程图 Vue 示例](.agents/skills/frontend-library-studio/assets/FlowchartExample.vue)。只读展示用 `<FlowchartDiagram :data="flow" />`；启用编辑用 `<FlowchartDiagram v-model:data="flow" editable />`，`flow` 为可写的 `ref<FlowchartData>`。
 - **只要库**：取 [dist/vue-diagrams](dist/vue-diagrams) 或安装发行版的 `.tgz`。不依赖工作台或源码目录。
 
 [更名与接入说明](docs/vue-diagrams.md) · [工程目录与命令](docs/project-layout.md)
@@ -45,6 +48,7 @@ npm run test:e2e     # 自动启动 ../demo 并执行浏览器检查
 ## Demo 功能
 
 - **流程图工作台**：活动（方形 / 椭圆）、菱形判断、带标注的区域、箭头折线与分支回流；结构编辑和 JSON 编辑均可用。
+- 点击图中的节点、标题、区域文字或连线标注开始编辑。回车或失焦提交，Shift + 回车换行，Esc 取消。校验失败时保留原图；图内标题默认隐藏，仍可从外部修改。
 - 区域横排、区域内竖排、密集区域分列、连接关系优化行对齐；默认开始置顶、结束置底，纵向对齐。
 - 流程图可配置每列节点上限、布局策略，按图形类型调整颜色、文字字体、字号及字重。独立自动保存，不覆盖鱼骨图数据。
 - 流程图标题默认隐藏，支持标题开关、图形最大宽高和区域间距设置；可选择无背景并导出透明图片。
@@ -61,7 +65,7 @@ npm run test:e2e     # 自动启动 ../demo 并执行浏览器检查
 - 三组示例：产品质量分析（6M）、项目延期复盘、用户流失分析。
 - 结构编辑：修改名称（失焦后应用）、添加任意层子节点、删除节点、折叠分支。
 - JSON 编辑：粘贴或修改完整树结构，点击「应用数据」后校验。错误输入不会覆盖当前图表。
-- 九套鱼骨图主题，包含工艺图纸、黑白印刷、黑白鱼骨和质量报告。同级默认等色等权。
+- 十套鱼骨图主题，包含黑白、工艺图纸、黑白印刷、黑白鱼骨和质量报告。
 - 画布缩放、全屏、数据概览、JSON 下载、图片导出倍率与质量设置。
 - 自动保存到当前浏览器的 localStorage，刷新后恢复；「重置示例」恢复选中的内置示例。
 - Vue 集成代码展示和复制；桌面及移动端响应式布局。
@@ -71,7 +75,7 @@ npm run test:e2e     # 自动启动 ../demo 并执行浏览器检查
 在 `library/` 下构建库后运行 `npm run pack:lib`，从仓库根目录的 `dist/` 取安装包。也可直接使用发布附件。将安装包放到使用方的项目根目录后运行：
 
 ```sh
-npm install ./ui-studio-vue-diagrams-1.4.0.tgz
+npm install ./ui-studio-vue-diagrams-1.5.0.tgz
 ```
 
 需要 Vue `^3.5.0`。包内有 ESM、CommonJS、TypeScript 声明及浏览器全局脚本。Vue 是 peer dependency，库本身不打包 Vue，无需额外引入 CSS。原生页面先引入 Vue 3 完整全局版，再加载 `dist/vue-diagrams/vue-diagrams.global.js`，导出位于 `window.UIStudioVueDiagrams`。推荐写法是 Vue 单文件组件：
@@ -119,7 +123,7 @@ app.use(VueDiagrams)
 | Prop          | 类型                     | 默认值  | 说明                                                                                               |
 | ------------- | ------------------------ | ------- | -------------------------------------------------------------------------------------------------- |
 | `data`        | `FishboneNode`           | 必传    | 根节点为问题，一级节点为原因分类，后续节点为分层原因                                               |
-| `preset`      | `FishbonePreset`         | `ocean` | `ocean` / `classic` / `forest` / `sunset` / `midnight` / `industrial` / `print` / `ink` / `report` |
+| `preset`      | `FishbonePreset`         | `ocean` | `ocean` / `classic` / `forest` / `sunset` / `midnight` / `industrial` / `print` / `ink` / `report` / `mono` |
 | `theme`       | `Partial<FishboneTheme>` | `{}`    | 覆盖当前主题中的任意样式项                                                                         |
 | `interactive` | `boolean`                | `true`  | 拖动、缩放等交互；`false` 用于静态嵌入                                                             |
 
@@ -152,7 +156,7 @@ interface FishboneTheme {
 
 颜色可传 CSS 颜色值。`theme.background` 控制底色，透明底使用 `'transparent'`；`backgroundPattern` 可选 `plain`（默认）、`grid`、`dots`，图案色用 `patternColor` 设置。需要完全透明时同时使用 `plain`。导出按原始 SVG 保留图案，`ExportOptions.background` 只覆盖底色。
 
-默认同层分支不因顺序产生明暗或粗细差异；只有显式传入多色 `branchColors` 才循环分配。`headWidth` 省略时按文字和轮廓自动确定，设置时范围为 240–960 像素。`fontSize` 上限 40、`lineWidth` 上限 12、`nodeRadius` 上限 40。九套鱼骨图主题均可独立覆盖下列造型。
+默认主题同层分支等色；黑白（`mono`）使用五级灰色，其他主题也可传入多色 `branchColors` 循环分配。`headWidth` 省略时按文字和轮廓自动确定，设置时范围为 240–960 像素。`fontSize` 上限 40、`lineWidth` 上限 12、`nodeRadius` 上限 40。所有鱼骨图主题均可独立覆盖下列造型。
 
 ![鱼头造型](docs/head-styles.png)
 

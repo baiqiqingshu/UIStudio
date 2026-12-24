@@ -818,8 +818,16 @@ h1 {
   gap: 12px;
   padding: 18px;
 }
+.fishbone-styles {
+  container: fishbone-panel / inline-size;
+}
 .theme-grid.fishbone-theme-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+@container fishbone-panel (max-width: 540px) {
+  .theme-grid.fishbone-theme-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 .fishbone-theme-grid .theme-miniature,
 .fishbone-theme-grid .theme-miniature svg {
@@ -1158,10 +1166,12 @@ input[type='range'] {
     gap: 15px;
   }
 }
-@media (max-width: 380px) {
+@container fishbone-panel (max-width: 340px) {
   .theme-grid.fishbone-theme-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+@media (max-width: 380px) {
   .appearance-grid.fishbone-background,
   .fishbone-styles .custom-fields,
   .fishbone-styles .branch-color-fields {

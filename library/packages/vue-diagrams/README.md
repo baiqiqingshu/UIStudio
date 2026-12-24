@@ -1,6 +1,6 @@
 # @ui-studio/vue-diagrams
 
-Frontend Library Studio 的 Vue 3 图表库。鱼骨图提供九套预设和 PNG / JPEG / WebP / SVG 导出。安装 `ui-studio-vue-diagrams-1.4.0.tgz` 后按下例使用。
+Frontend Library Studio 的 Vue 3 图表库。鱼骨图提供十套预设和 PNG / JPEG / WebP / SVG 导出。安装 `ui-studio-vue-diagrams-1.5.0.tgz` 后按下例使用。
 
 同时提供 `FlowchartDiagram`，支持活动 / 判断、区域分组、正交箭头连线、按连接优化的自动布局与多列分拆。输入格式为 `{ version: 1, nodes, regions?, edges }`。完整数据接口文档见仓库 `docs/flowchart-data.md`，包内 `schema/flowchart.schema.json` 提供 JSON Schema，可通过 `@ui-studio/vue-diagrams/schema` 访问。
 
@@ -10,7 +10,7 @@ import { ref } from 'vue'
 import { FlowchartDiagram } from '@ui-studio/vue-diagrams'
 import type { FlowchartData, FlowchartHandle } from '@ui-studio/vue-diagrams'
 const chart = ref<FlowchartHandle | null>(null)
-const flowData: FlowchartData = {
+const flowData = ref<FlowchartData>({
   version: 1,
   regions: [{ id: 'team', label: '处理区域', description: '业务办理' }],
   nodes: [
@@ -25,19 +25,22 @@ const flowData: FlowchartData = {
     { source: 'check', target: 'end', label: '是' },
     { source: 'check', target: 'task', label: '否', sourcePort: 'right', targetPort: 'right' }
   ]
-}
+})
 </script>
 <template>
   <FlowchartDiagram
     ref="chart"
-    :data="flowData"
-    preset="ocean"
+    v-model:data="flowData"
+    editable
     :options="{ maxNodesPerColumn: 5, terminalPlacement: 'aligned' }"
-    :theme="{ fontFamily: 'Arial, Microsoft YaHei, sans-serif', activity: { fill: '#eefaf5' } }"
   />
   <button @click="chart?.download({ format: 'png', scale: 2 })">下载流程图</button>
 </template>
 ```
+
+流程图的 `defaultFlowchartPreset` 是 `yunlong`（云龙）。Vue、`renderFlowchartSvg`、`layoutFlowchart` 和 `resolveFlowchartTheme` 省略预设时都使用云龙。也可指定 `ocean`、`classic`、`forest`、`sunset`、`midnight` 或 `mono`（黑白）。主题与单个元素的显式 `fill` 可分别覆盖同类或单个图形的默认渐变。
+
+组件默认只读，使用 `:data="flowData"` 即可。启用 `editable` 时，点击节点、可见标题、分区标题或说明、连线或标注即可修改文字。回车或失焦提交，Shift + 回车换行，Esc 取消。`update:data` 返回新的完整数据，不直接修改传入的对象。名称不可为空；清空可选标注会移除该文字。校验失败触发 `error`，编辑框不进入导出图。
 
 流程图 Ref 同样提供 getSvg / exportImage / download；支持 `renderFlowchartSvg` 和 `layoutFlowchart` 纯函数及 Vue SSR。全局安装会注册两种组件。
 
@@ -69,7 +72,7 @@ const data = {
 
 Vue `^3.5.0`，无需引入 CSS。支持 ESM、CommonJS、类型声明和浏览器脚本 `vue-diagrams.global.js`（先加载提供 `Vue` 的全局脚本，库暴露 `UIStudioVueDiagrams`）。
 
-鱼骨图必传 `data: FishboneNode`，支持 `preset`、`theme: Partial<FishboneTheme>` 和 `interactive`。预设有 `ocean`（默认）、`classic`、`forest`、`sunset`、`midnight`，另有工业工艺图 `industrial`、黑白印刷 `print`、黑白鱼骨 `ink`、质量报告 `report`；后四种仅适用于鱼骨图。同层默认等色，显式设置多色 `branchColors` 才会循环分色。
+鱼骨图必传 `data: FishboneNode`，支持 `preset`、`theme: Partial<FishboneTheme>` 和 `interactive`。预设有 `ocean`（默认）、`classic`、`forest`、`sunset`、`midnight`、`mono`（黑白），另有工业工艺图 `industrial`、黑白印刷 `print`、黑白鱼骨 `ink`、质量报告 `report`；后四种仅适用于鱼骨图。`mono` 采用五级灰色分支，其它预设可用 `branchColors` 指定分色。
 
 选用 `preset="ink"` 可直接得到白底、黑字黑线的标准鱼头、扇形鱼尾、渐细主骨与分支、鱼鳍分类和圆点标记。默认字号 17 px、线宽 2.1 px，鱼头自动适宽。
 

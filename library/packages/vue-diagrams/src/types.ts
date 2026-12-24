@@ -4,7 +4,16 @@ export interface FishboneNode {
   children?: FishboneNode[]
 }
 export type FishbonePreset =
-  'ocean' | 'classic' | 'forest' | 'sunset' | 'midnight' | 'industrial' | 'print' | 'ink' | 'report'
+  | 'ocean'
+  | 'mono'
+  | 'classic'
+  | 'forest'
+  | 'sunset'
+  | 'midnight'
+  | 'industrial'
+  | 'print'
+  | 'ink'
+  | 'report'
 export interface FishboneAppearance {
   headStyle:
     'fish' | 'slim' | 'shark' | 'roundfish' | 'carp' | 'sunfish' | 'triangle' | 'rounded' | 'label'

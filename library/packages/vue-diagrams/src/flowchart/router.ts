@@ -8,7 +8,9 @@ import type {
   FlowchartTheme,
   FlowchartPlacedRegion
 } from './types'
-import { wrapLabel, textWidth } from '../layout'
+import { textWidth } from '../layout'
+import { wrapLabel } from './text'
+import { mergeStyle } from './themes'
 
 const CLEARANCE = 12
 function inside(p: FlowchartPoint, b: FlowchartBox) {
@@ -39,22 +41,31 @@ function intersects(a: FlowchartBox, b: FlowchartBox) {
   return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y
 }
 function port(node: FlowchartPlacedNode, side: Exclude<FlowchartPort, 'auto'>) {
-  const p = { x: node.x + node.width / 2, y: node.y + node.height / 2 }
-  if (side === 'left') p.x = node.x
-  if (side === 'right') p.x = node.x + node.width
-  if (side === 'top') p.y = node.y
-  if (side === 'bottom') p.y = node.y + node.height
-  const stem = { ...p }
-  if (side === 'left') stem.x -= 18
-  if (side === 'right') stem.x += 18
-  if (side === 'top') stem.y -= 18
-  if (side === 'bottom') stem.y += 18
-  return { point: p, stem }
+  const cx = node.x + node.width / 2,
+    cy = node.y + node.height / 2
+  function onAxis(box: FlowchartBox, offset = 0) {
+    if (side === 'left') return { x: box.x - offset, y: cy }
+    if (side === 'right') return { x: box.x + box.width + offset, y: cy }
+    if (side === 'top') return { x: cx, y: box.y - offset }
+    return { x: cx, y: box.y + box.height + offset }
+  }
+  const boundary = onAxis(node)
+  return { point: node.symbol ? onAxis(node.symbol) : boundary, boundary, stem: onAxis(node, 18) }
+}
+function hasPath(outgoing: Map<string, string[]>, start: string, goal: string) {
+  const seen = new Set([start])
+  for (const id of seen)
+    for (const next of outgoing.get(id) ?? []) {
+      if (next === goal) return true
+      seen.add(next)
+    }
+  return false
 }
 function choosePorts(
   a: FlowchartPlacedNode,
   b: FlowchartPlacedNode,
-  edge: FlowchartEdge
+  edge: FlowchartEdge,
+  outgoing: Map<string, string[]>
 ): [Exclude<FlowchartPort, 'auto'>, Exclude<FlowchartPort, 'auto'>] {
   let source: Exclude<FlowchartPort, 'auto'>, target: Exclude<FlowchartPort, 'auto'>
   if (a.node.id === b.node.id) {
@@ -67,8 +78,12 @@ function choosePorts(
     source = 'bottom'
     target = 'top'
   } else if (a.x + a.width / 2 === b.x + b.width / 2) {
-    source = a.y < b.y ? 'bottom' : 'top'
-    target = a.y < b.y ? 'top' : 'bottom'
+    if (a.y > b.y && hasPath(outgoing, edge.target, edge.source)) {
+      source = target = edge.sourcePort === 'left' || edge.targetPort === 'left' ? 'left' : 'right'
+    } else {
+      source = a.y < b.y ? 'bottom' : 'top'
+      target = a.y < b.y ? 'top' : 'bottom'
+    }
   } else {
     source = a.x < b.x ? 'right' : 'left'
     target = a.x < b.x ? 'left' : 'right'
@@ -141,22 +156,59 @@ export function routeFlowchartEdges(
   height: number,
   theme: FlowchartTheme
 ): FlowchartPlacedEdge[] {
+  // New ports, channel costs or an earlier label can consume the only viable space.
+  // Retry the original routing and placement together in that case.
+  return (
+    route(nodes, regions, edges, width, height, theme, true) ??
+    route(nodes, regions, edges, width, height, theme, false)!
+  )
+}
+
+function route(
+  nodes: FlowchartPlacedNode[],
+  regions: FlowchartPlacedRegion[],
+  edges: FlowchartEdge[],
+  width: number,
+  height: number,
+  theme: FlowchartTheme,
+  optimize: boolean
+): FlowchartPlacedEdge[] | undefined {
   const byId = new Map(nodes.map((node) => [node.node.id, node]))
-  const headers = regions.map((region) => ({
-    x: region.x + 10,
-    y: region.y + 8,
-    width: region.width - 20,
-    height: region.headerHeight - 12
+  const lanes = regions.map((region) => region.lane ?? region)
+  const headers = lanes.map(({ x, y, width }, i) => ({
+    x,
+    y,
+    width,
+    height: regions[i]!.headerHeight
   }))
-  const obstacles: FlowchartBox[] = [...nodes, ...headers]
+  // Only allow narrow vertical channels beside shared borders. With the minimum
+  // gap, centered text has at least 22 + 48 / 4 = 34px of inner side padding.
+  const headerBlocks = headers.map(({ x, y, width, height }, i) => {
+    const left = i ? CLEARANCE + 14 : 0
+    const right = i + 1 < headers.length ? CLEARANCE + 14 : 0
+    // A first-row top port stem ends 10px below the header.
+    return { x: x + left, y, width: width - left - right, height: height - 4 }
+  })
+  const obstacles: FlowchartBox[] = [...nodes, ...headerBlocks]
+  const outgoing = new Map<string, string[]>()
+  if (optimize)
+    for (const { source, target } of edges) {
+      const targets = outgoing.get(source) ?? []
+      targets.push(target)
+      outgoing.set(source, targets)
+    }
   const prepared = edges.map((edge) => {
     const a = byId.get(edge.source)!,
       b = byId.get(edge.target)!,
-      [sourceSide, targetSide] = choosePorts(a, b, edge)
-    return { edge, a, b, from: port(a, sourceSide), to: port(b, targetSide) }
+      [sourceSide, targetSide] = choosePorts(a, b, edge, outgoing)
+    return { edge, from: port(a, sourceSide), to: port(b, targetSide) }
   })
   const xs = new Set<number>([12, width - 12]),
     ys = new Set<number>([12, height - 12])
+  for (const { x } of lanes.slice(1)) {
+    xs.add(x - CLEARANCE)
+    xs.add(x + CLEARANCE)
+  }
   for (const box of obstacles) {
     xs.add(box.x - 18)
     xs.add(box.x + box.width + 18)
@@ -183,11 +235,34 @@ export function routeFlowchartEdges(
       const point = { x: xValues[xi]!, y: yValues[yi]! }
       if (obstacles.some((box) => inside(point, box))) blocked[yi * nx + xi] = 1
     }
-  const neighbors = new Map<
-    number,
-    { index: number; direction: number; distance: number; key: string }[]
-  >()
+  type Step = { index: number; direction: number; distance: number; key: string; border: number }
+  const neighbors = new Map<number, Step[]>()
   const usage = new Map<string, number>()
+  // Bits 1 and 2 record straight horizontal and vertical passages, not bends.
+  const crossings = new Uint8Array(size)
+  function borderCost(a: FlowchartPoint, b: FlowchartPoint) {
+    const horizontal = a.y === b.y
+    const line = horizontal ? a.y : a.x
+    const lo = horizontal ? Math.min(a.x, b.x) : Math.min(a.y, b.y)
+    const hi = horizontal ? Math.max(a.x, b.x) : Math.max(a.y, b.y)
+    let cost = 0
+    for (const r of lanes) {
+      const near = horizontal ? r.y : r.x
+      const far = near + (horizontal ? r.height : r.width)
+      const distance = Math.min(Math.abs(line - near), Math.abs(line - far))
+      const start = horizontal ? r.x : r.y
+      const end = start + (horizontal ? r.width : r.height)
+      const overlap = Math.min(hi, end) - Math.max(lo, start)
+      if (overlap <= 0) continue
+      const baseline = r.y + regions[0]!.headerHeight
+      if (horizontal && line > r.y - CLEARANCE && line < baseline + 8) return Infinity
+      if (!horizontal && lo < baseline && distance < CLEARANCE) return Infinity
+      if (!horizontal && distance < 8) return Infinity
+      if (optimize && distance < CLEARANCE)
+        cost = Math.max(cost, overlap * (1 - distance / CLEARANCE))
+    }
+    return cost
+  }
   const pointAt = (index: number) => ({
     x: xValues[index % nx]!,
     y: yValues[Math.floor(index / nx)]!
@@ -203,7 +278,7 @@ export function routeFlowchartEdges(
       [xi, yi - 1, 2],
       [xi, yi + 1, 2]
     ]
-    const result: { index: number; direction: number; distance: number; key: string }[] = []
+    const result: Step[] = []
     for (const [x, y, direction] of candidates) {
       if (x! < 0 || y! < 0 || x! >= nx || y! >= ny) continue
       const next = y! * nx + x!,
@@ -216,6 +291,7 @@ export function routeFlowchartEdges(
       result.push({
         index: next,
         direction: direction!,
+        border: borderCost(point, nextPoint),
         distance: Math.abs(point.x - nextPoint.x) + Math.abs(point.y - nextPoint.y),
         key: `${Math.min(index, next)}:${Math.max(index, next)}`
       })
@@ -223,8 +299,8 @@ export function routeFlowchartEdges(
     neighbors.set(index, result)
     return result
   }
-  const labels: FlowchartBox[] = []
-  return prepared.map(({ edge, a, b, from, to }) => {
+  const routed: FlowchartPlacedEdge[] = []
+  for (const { edge, from, to } of prepared) {
     const start = yIndex.get(from.stem.y)! * nx + xIndex.get(from.stem.x)!,
       goal = yIndex.get(to.stem.y)! * nx + xIndex.get(to.stem.x)!
     const distances = new Float64Array(size * 3).fill(Infinity),
@@ -252,6 +328,8 @@ export function routeFlowchartEdges(
           distances[item.state]! +
           next.distance +
           (direction && direction !== next.direction ? 22 : 0) +
+          (direction === next.direction && (crossings[index]! & (3 - direction)) ? 60 : 0) +
+          next.border +
           (usage.get(next.key) ?? 0) * (next.distance * 0.7 + 14)
         if (score < distances[state]!) {
           distances[state] = score
@@ -264,14 +342,19 @@ export function routeFlowchartEdges(
         }
       }
     }
+    if (final < 0 && optimize) return undefined
     if (final < 0)
       throw new Error(
         `无法为 ${edge.source} → ${edge.target} 找到避障路径，请增大节点/区域间距或调整连接端口`
       )
     const path: FlowchartPoint[] = []
     let state = final
+    let leaving = 0
     while (state >= 0) {
       const index = Math.floor(state / 3)
+      const entering = state % 3
+      if (optimize && entering === leaving) crossings[index] = crossings[index]! | entering
+      leaving = entering
       path.push(pointAt(index))
       const prev = previous[state]!
       if (prev >= 0) {
@@ -282,52 +365,110 @@ export function routeFlowchartEdges(
       state = prev
     }
     path.reverse()
-    const points = simplify([from.point, ...path, to.point])
-    const style = { ...theme.edge, ...edge.style }
-    const placed: FlowchartPlacedEdge = { edge, points, style }
-    if (edge.label) {
-      const lines = wrapLabel(edge.label, 120, 12),
-        labelWidth = Math.max(...lines.map((line) => textWidth(line, 12))) + 16,
-        labelHeight = lines.length * 17 + 8
-      const segments = points
-        .slice(1)
-        .map((point, i) => ({ a: points[i]!, b: point }))
-        .sort(
-          (s, t) =>
-            Math.abs(t.a.x - t.b.x) +
-            Math.abs(t.a.y - t.b.y) -
-            (Math.abs(s.a.x - s.b.x) + Math.abs(s.a.y - s.b.y))
-        )
-      search: for (const segment of segments)
-        for (const fraction of [0.5, 0.3, 0.7])
-          for (const offset of [0, -labelHeight - 6, labelHeight + 6]) {
-            const center = {
-              x: segment.a.x + (segment.b.x - segment.a.x) * fraction,
-              y: segment.a.y + (segment.b.y - segment.a.y) * fraction
-            }
-            const box = {
-              x: center.x - labelWidth / 2,
-              y: center.y - labelHeight / 2 + offset,
-              width: labelWidth,
-              height: labelHeight
-            }
-            if (
-              box.x < 4 ||
-              box.y < 4 ||
-              box.x + box.width > width - 4 ||
-              box.y + box.height > height - 4 ||
-              [...obstacles, ...labels].some((item) => intersects(box, item))
-            )
-              continue
-            placed.label = { ...box, lines }
-            labels.push(box)
-            break search
-          }
-      if (!placed.label)
-        throw new Error(
-          `连线 ${edge.source} → ${edge.target} 标注空间不足，请缩短标注或增大布局间距`
-        )
+    // Sample label positions only on the part of the path outside the full node boxes.
+    const points = simplify([from.boundary, ...path, to.boundary])
+    const style = mergeStyle(theme.edge, edge.style)
+    routed.push({ edge, points, style })
+  }
+  const occupied = [...nodes, ...headers]
+  for (const placed of routed) {
+    const { edge } = placed
+    if (!edge.label) continue
+    const lines = wrapLabel(edge.label, 120, 12)
+    const box = findLabel(placed, lines, routed, occupied, width, height, optimize)
+    if (!box) {
+      if (optimize) return undefined
+      throw new Error(
+        `连线 ${edge.source} → ${edge.target} 标注空间不足，请缩短标注或增大布局间距`
+      )
     }
-    return placed
+    placed.label = { ...box, lines }
+    occupied.push(box)
+  }
+  routed.forEach(({ points }, i) => {
+    const { from, to } = prepared[i]!
+    points[0] = from.point
+    points[points.length - 1] = to.point
   })
+  return routed
+}
+
+function findLabel(
+  placed: FlowchartPlacedEdge,
+  lines: string[],
+  routed: FlowchartPlacedEdge[],
+  occupied: FlowchartBox[],
+  width: number,
+  height: number,
+  optimize: boolean
+) {
+  const labelWidth = Math.max(...lines.map((line) => textWidth(line, 12))) + 16
+  const labelHeight = lines.length * 17 + 8
+  const segments = placed.points
+    .slice(1)
+    .map((b, i) => {
+      const a = placed.points[i]!
+      return { a, b, length: Math.abs(a.x - b.x) + Math.abs(a.y - b.y) }
+    })
+    .sort((s, t) => t.length - s.length)
+
+  function candidate(a: FlowchartPoint, b: FlowchartPoint, fraction: number, offset: number) {
+    const box = {
+      x: a.x + (b.x - a.x) * fraction - labelWidth / 2,
+      y: a.y + (b.y - a.y) * fraction - labelHeight / 2 + offset,
+      width: labelWidth,
+      height: labelHeight
+    }
+    if (
+      box.x >= 4 &&
+      box.y >= 4 &&
+      box.x + box.width <= width - 4 &&
+      box.y + box.height <= height - 4 &&
+      !occupied.some((item) => intersects(box, item))
+    )
+      return box
+    return undefined
+  }
+  function clear(box: FlowchartBox, anchor: FlowchartPoint) {
+    for (const route of routed) {
+      const { points, style } = route
+      const tip = points.at(-1)!
+      if (style.arrow && segmentHitsBox(tip, tip, box, 10)) return false
+      for (let i = 1; i < points.length; i++) {
+        const a = points[i - 1]!,
+          b = points[i]!
+        if (route === placed && a === anchor) continue
+        if (segmentHitsBox(a, b, box, 5)) return false
+      }
+    }
+    return true
+  }
+
+  // Try on-line positions first, leaving room at bends and arrowheads.
+  if (optimize) {
+    const longest = segments.slice(0, 6)
+    for (const { a, b } of longest)
+      for (const fraction of [0.5, 0.3, 0.7, 0.15, 0.85]) {
+        const box = candidate(a, b, fraction, 0)
+        if (box && clear(box, a)) return box
+      }
+    // Short captions can sit beside a busy horizontal run; keep wrapped text anchored.
+    if (lines.length === 1)
+      for (const { a, b } of longest) {
+        if (a.y !== b.y) continue
+        for (const offset of [-labelHeight / 2 - 6, labelHeight / 2 + 6]) {
+          const box = candidate(a, b, 0.5, offset)
+          if (box && clear(box, a)) return box
+        }
+      }
+  }
+
+  // Keep the original candidate order as a fallback in crowded diagrams.
+  for (const { a, b } of segments)
+    for (const fraction of [0.5, 0.3, 0.7])
+      for (const offset of [0, -labelHeight - 6, labelHeight + 6]) {
+        const box = candidate(a, b, fraction, offset)
+        if (box) return box
+      }
+  return undefined
 }

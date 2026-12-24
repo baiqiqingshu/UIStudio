@@ -161,9 +161,7 @@ const headWidth = computed(() => {
   const layout = layoutFishbone(data.value, preset.value, currentTheme.value)
   return Math.round(layout.boxes.find((box) => box.kind === 'head')!.width)
 })
-const branchPalette = computed(
-  () => custom.value.branchColors ?? currentTheme.value.branchColors.slice(0, 1)
-)
+const branchPalette = computed(() => currentTheme.value.branchColors)
 const totalNodes = computed(() => countNodes(data.value))
 const categories = computed(() => data.value.children ?? [])
 const customCount = computed(() => Object.keys(custom.value).length)
@@ -174,6 +172,7 @@ const themeList: { key: FishbonePreset; name: string; description: string }[] = 
   { key: 'sunset', name: '落日暖光', description: '温暖 · 灵感' },
   { key: 'midnight', name: '深邃夜色', description: '沉静 · 聚焦' },
   { key: 'industrial', name: '工艺图纸', description: '精密 · 规整' },
+  { key: 'mono', name: '黑白', description: '白底 · 灰阶' },
   { key: 'print', name: '黑白印刷', description: '黑白 · 高对比' },
   { key: 'ink', name: '黑白鱼骨', description: '鱼形 · 渐细' },
   { key: 'report', name: '质量报告', description: '严谨 · 清晰' }
@@ -185,6 +184,7 @@ const themePreviews = Object.fromEntries(
       {
         label: '问题',
         children: [
+          { label: '原因', children: [{ label: '因素' }] },
           { label: '原因', children: [{ label: '因素' }] },
           { label: '原因', children: [{ label: '因素' }] }
         ]
@@ -442,25 +442,17 @@ function downloadData() {
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
-const integrationCode = `<script setup lang="ts">
+const scriptJson = (value: unknown) => JSON.stringify(value, null, 2).replace(/</g, '\\u003c')
+const integrationCode = computed(
+  () => `<script setup lang="ts">
 import { ref } from 'vue'
 import { FishboneDiagram } from '@ui-studio/vue-diagrams'
-import type { FishboneHandle, FishboneTheme } from '@ui-studio/vue-diagrams'
+import type { FishboneHandle, FishboneNode, FishboneTheme } from '@ui-studio/vue-diagrams'
 
 const diagram = ref<FishboneHandle | null>(null)
-const data = {
-  label: '项目交付延期',
-  children: [
-    { label: '需求', children: [{ label: '需求频繁变更' }] },
-    { label: '资源', children: [{ label: '人力不足' }] }
-  ]
-}
-const preset = 'industrial' // 也可选 print（黑白印刷）、ink（黑白鱼骨）或 report（质量报告）
-const theme: Partial<FishboneTheme> = {
-  fontSize: 16, spineColor: '#138b7c',
-  background: '#ffffff', backgroundPattern: 'grid', patternColor: '#dce8ed',
-  headWidth: 360 // 省略时根据问题文字自动调整
-}
+const data: FishboneNode = ${scriptJson(data.value)}
+const preset = ${scriptJson(preset.value)}
+const theme: Partial<FishboneTheme> = ${scriptJson(custom.value)}
 const save = () => diagram.value?.download({ format: 'png', scale: 2 })
 <\/script>
 
@@ -469,9 +461,10 @@ const save = () => diagram.value?.download({ format: 'png', scale: 2 })
   <FishboneDiagram ref="diagram" :data="data" :preset="preset" :theme="theme" />
   <button @click="save">下载图片</button>
 </template>`
+)
 async function copyCode() {
   try {
-    await navigator.clipboard.writeText(integrationCode)
+    await navigator.clipboard.writeText(integrationCode.value)
     notify('Vue 集成代码已复制')
   } catch {
     notify('无法访问剪贴板，请手动复制代码')
@@ -493,7 +486,12 @@ function openExport() {
 </script>
 
 <template>
-  <div class="app-shell" @keydown="trapFocus" @keydown.esc="closePanels">
+  <div
+    class="app-shell"
+    :class="{ 'flow-shell': workbench === 'flowchart' }"
+    @keydown="trapFocus"
+    @keydown.esc="closePanels"
+  >
     <aside class="sidebar">
       <a class="brand" href="#" aria-label="Frontend Library Studio" @click.prevent="closePanels">
         <span class="brand-mark"><Fish :size="25" :stroke-width="1.7" /></span>
@@ -1147,7 +1145,7 @@ function openExport() {
         <div class="docs-bottom">
           <p>
             默认主题 ocean，另有 classic / forest / sunset / midnight / industrial / print / ink /
-            report。<br />
+            report / mono（黑白）。<br />
             theme 可调整颜色、字体、线宽和圆角。<code>backgroundPattern</code> 支持
             plain（默认纯色）、grid（方格）和 dots（点阵），用
             <code>patternColor</code> 设置图案颜色。<br />

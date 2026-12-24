@@ -1,5 +1,12 @@
-import { wrapLabel, textWidth } from '../layout'
-import { resolveFlowchartOptions, resolveFlowchartTheme } from './themes'
+import { textWidth } from '../layout'
+import { wrapLabel } from './text'
+import {
+  defaultFlowchartPreset,
+  mergeStyle,
+  resolveFlowchartOptions,
+  resolveFlowchartTheme
+} from './themes'
+import { yunlongCaptionGap, yunlongSymbolSizes } from './yunlong'
 import { validateFlowchart } from './validate'
 import { routeFlowchartEdges } from './router'
 import type {
@@ -24,19 +31,29 @@ function fitNodeText(
   node: FlowchartNode,
   style: FlowchartShapeStyle,
   width: number,
-  maxHeight: number
+  maxHeight: number,
+  preset: FlowchartPreset
 ) {
+  const symbol = preset === 'yunlong' ? yunlongSymbolSizes[node.type] : undefined
   const terminal = node.type === 'start' || node.type === 'end'
-  const factor = node.type === 'decision' ? 2 : node.shape === 'ellipse' ? 1.6 : 1
-  const inset = terminal ? 22 : node.type === 'decision' || node.shape === 'ellipse' ? 28 : 32
-  const minimum = terminal ? 44 : node.type === 'decision' ? 90 : node.shape === 'ellipse' ? 72 : 64
-  const textWidthLimit =
-    width * (node.type === 'decision' ? 0.47 : node.shape === 'ellipse' ? 0.68 : 0.8)
+  const decision = node.type === 'decision'
+  const ellipse = node.shape === 'ellipse'
+  // Outside captions occupy only the upper right quadrant, leaving both port axes clear.
+  const factor = symbol || decision ? 2 : ellipse ? 1.6 : 1
+  const inset = symbol ? yunlongCaptionGap * 2 : terminal ? 22 : decision || ellipse ? 28 : 32
+  const minimum = symbol?.height ?? (terminal ? 44 : decision ? 90 : ellipse ? 72 : 64)
+  const textWidthLimit = symbol
+    ? (width - symbol.width) / 2 - yunlongCaptionGap * 2
+    : width * (decision ? 0.47 : ellipse ? 0.68 : 0.8)
   let fontSize = style.fontSize
   let lines = wrapLabel(node.label, textWidthLimit, fontSize)
   const requiredHeight = () =>
     Math.ceil(Math.max(minimum, lines.length * fontSize * 1.45 * factor + inset))
-  while (requiredHeight() > maxHeight && fontSize > 10) {
+  while (
+    fontSize > 10 &&
+    (requiredHeight() > maxHeight ||
+      (symbol && lines.some((line) => textWidth(line, fontSize) > textWidthLimit)))
+  ) {
     fontSize = Math.max(10, fontSize - 1)
     lines = wrapLabel(node.label, textWidthLimit, fontSize)
   }
@@ -48,7 +65,19 @@ function fitNodeText(
       last = Array.from(last).slice(0, -1).join('')
     lines[lines.length - 1] = last + '…'
   }
-  return { lines, height: Math.min(maxHeight, requiredHeight()), style: { ...style, fontSize } }
+  const height = Math.min(maxHeight, requiredHeight())
+  return { symbol, lines, height, style: { ...style, fontSize } }
+}
+export function regionTextMetrics(preset: FlowchartPreset, fontSize: number) {
+  if (preset !== 'yunlong')
+    return { titleSize: 16, titleStep: 23, descriptionSize: 12, descriptionStep: 18 }
+  const descriptionSize = Math.max(10, fontSize - 2)
+  return {
+    titleSize: fontSize,
+    titleStep: Math.ceil(fontSize * 1.45),
+    descriptionSize,
+    descriptionStep: Math.ceil(descriptionSize * 1.45)
+  }
 }
 function orderNodes(nodes: FlowchartNode[], edges: FlowchartData['edges']): FlowchartNode[] {
   const local = new Set(nodes.map((node) => node.id)),
@@ -77,50 +106,60 @@ function orderNodes(nodes: FlowchartNode[], edges: FlowchartData['edges']): Flow
 }
 function optimizeRows(columns: Cell[][], edges: FlowchartData['edges'], rows: number) {
   const byId = new Map(columns.flat().map((cell) => [cell.node.id, cell]))
-  const incident = new Map<string, typeof edges>()
+  const neighbors = new Map(columns.flat().map((cell) => [cell, [] as Cell[]]))
   for (const edge of edges) {
-    for (const id of new Set([edge.source, edge.target])) {
-      const list = incident.get(id) ?? []
-      list.push(edge)
-      incident.set(id, list)
-    }
+    const a = byId.get(edge.source),
+      b = byId.get(edge.target)
+    if (!a || !b || a.column === b.column) continue
+    neighbors.get(a)!.push(b)
+    neighbors.get(b)!.push(a)
   }
-  function cost(cells: Cell[]) {
-    const affected = new Set(cells.flatMap((cell) => incident.get(cell.node.id) ?? []))
-    let value = 0
-    for (const edge of affected) {
-      const a = byId.get(edge.source),
-        b = byId.get(edge.target)
-      if (!a || !b) continue
-      if (a.column !== b.column) value += Math.abs(a.row - b.row) * 6
-      else {
-        value += Math.abs(a.row - b.row) * 0.5
-        if (Math.sign(a.row - b.row) !== Math.sign(a.initialRow - b.initialRow)) value += 40
+  const adjustable = columns
+    .filter((column) => column.length && column.length < rows)
+    .map((column) => [...column].sort((a, b) => a.initialRow - b.initialRow))
+  function cost(cell: Cell, row: number) {
+    let value = Math.abs(row - cell.initialRow) / (rows * rows)
+    for (const other of neighbors.get(cell)!) {
+      const distance = Math.abs(row - other.row)
+      value += Math.abs(cell.column - other.column) === 1 && distance ? rows + distance : distance
+    }
+    return value
+  }
+  function align(column: Cell[]) {
+    // A cell's row is its index plus the number of gaps above it. Nondecreasing
+    // gap counts guarantee strict row order, including bottom-up snake columns.
+    const gaps = rows - column.length
+    let costs = Array<number>(gaps + 1).fill(0)
+    const choices = column.map((cell, index) => {
+      let best = 0
+      const next: number[] = []
+      const choice: number[] = []
+      for (let gap = 0; gap <= gaps; gap++) {
+        const total = costs[gap]! + cost(cell, index + gap)
+        if (!gap || total < next[gap - 1]!) best = gap
+        choice.push(best)
+        next.push(best === gap ? total : next[gap - 1]!)
+      }
+      costs = next
+      return choice
+    })
+    let gap = gaps
+    let changed = false
+    for (let i = column.length - 1; i >= 0; i--) {
+      gap = choices[i]![gap]!
+      const cell = column[i]!
+      if (cell.row !== i + gap) {
+        changed = true
+        cell.row = i + gap
       }
     }
-    for (const cell of cells) value += Math.abs(cell.row - cell.initialRow) * 0.25
-    return value
+    return changed
   }
   for (let pass = 0; pass < 4; pass++) {
     let changed = false
-    for (const column of pass % 2 ? [...columns].reverse() : columns)
-      for (const cell of column) {
-        for (let target = 0; target < rows; target++) {
-          if (target === cell.row) continue
-          const other = column.find((item) => item.row === target),
-            affected = other ? [cell, other] : [cell],
-            before = cost(affected),
-            old = cell.row
-          cell.row = target
-          if (other) other.row = old
-          if (cost(affected) < before - 0.01) {
-            changed = true
-            break
-          }
-          cell.row = old
-          if (other) other.row = target
-        }
-      }
+    for (const column of pass % 2 ? [...adjustable].reverse() : adjustable) {
+      if (align(column)) changed = true
+    }
     if (!changed) break
   }
 }
@@ -128,7 +167,7 @@ function optimizeRows(columns: Cell[][], edges: FlowchartData['edges'], rows: nu
 /** Deterministic, DOM-free region grid layout with connection-aware row refinement. */
 export function layoutFlowchart(
   data: FlowchartData,
-  preset: FlowchartPreset = 'ocean',
+  preset: FlowchartPreset = defaultFlowchartPreset,
   overrides: FlowchartThemeOverrides = {},
   layoutOptions: Partial<FlowchartLayoutOptions> = {}
 ): FlowchartLayout {
@@ -137,9 +176,16 @@ export function layoutFlowchart(
   const configured = resolveFlowchartOptions(layoutOptions)
   const annotations = data.edges
     .filter((edge) => edge.label)
-    .map((edge) => wrapLabel(edge.label!, 120, 12))
-  const labelHeight = Math.max(0, ...annotations.map((lines) => lines.length * 17.4 + 8))
-  const labelWidth = Math.max(0, ...annotations.flat().map((line) => textWidth(line, 12) + 16))
+    .map((edge) => {
+      const lines = wrapLabel(edge.label!, 120, 12)
+      return {
+        edge,
+        height: lines.length * 17.4 + 8,
+        width: Math.max(...lines.map((line) => textWidth(line, 12))) + 16
+      }
+    })
+  const labelHeight = Math.max(0, ...annotations.map((item) => item.height))
+  const labelWidth = Math.max(0, ...annotations.map((item) => item.width))
   // Requested gaps are lower bounds; long annotations reserve their own space.
   const options = {
     ...configured,
@@ -200,56 +246,74 @@ export function layoutFlowchart(
       node.id,
       fitNodeText(
         node,
-        { ...theme[node.type], ...node.style },
+        mergeStyle(theme[node.type], node.style),
         options.nodeWidth,
-        options.maxNodeHeight
+        options.maxNodeHeight,
+        preset
       )
     ])
   )
-  const styles = new Map(data.nodes.map((node) => [node.id, fitted.get(node.id)!.style]))
-  const text = new Map(data.nodes.map((node) => [node.id, fitted.get(node.id)!.lines]))
-  const heights = new Map(data.nodes.map((node) => [node.id, fitted.get(node.id)!.height]))
-  const rowHeight = Math.max(64, ...normal.map((node) => heights.get(node.id)!))
-  const anticipatedWidth = Math.max(
-    options.nodeWidth + options.padding * 2 + 52,
-    options.padding * 2 +
-      preparedGroups.reduce(
-        (sum, group) =>
-          sum + group.count * options.nodeWidth + (group.count - 1) * options.columnGap + 52,
-        0
-      ) +
-      Math.max(0, preparedGroups.length - 1) * options.regionGap
-  )
+  const nodeHeight = (node: FlowchartNode) => fitted.get(node.id)!.height
+  const rowHeights = Array<number>(rows).fill(64)
+  for (const cell of columns.flat())
+    rowHeights[cell.row] = Math.max(rowHeights[cell.row]!, nodeHeight(cell.node))
+  let gridHeight = 0
+  const rowCenters = rowHeights.map((height, index) => {
+    if (index) gridHeight += options.rowGap
+    const center = gridHeight + height / 2
+    gridHeight += height
+    return center
+  })
+  const groupPadding = regions.length ? 26 : 0
+  const groupWidth = (count: number) =>
+    count * options.nodeWidth + (count - 1) * options.columnGap + groupPadding * 2
+  const contentWidth = preparedGroups.length
+    ? preparedGroups.reduce((sum, group) => sum + groupWidth(group.count), 0) +
+      (preparedGroups.length - 1) * options.regionGap
+    : options.nodeWidth
+  const width = contentWidth + options.padding * 2
   const titleBand =
     data.title && options.showTitle
-      ? wrapLabel(data.title, anticipatedWidth - options.padding * 2, 18).length * 26 + 22
+      ? wrapLabel(data.title, contentWidth, 18).length * 26 + 22
       : 0
   const terminalGap = Math.max(48, labelHeight + 18)
-  const startBand = start ? heights.get(start.id)! + terminalGap : 0
+  const startBand = start ? nodeHeight(start) + terminalGap : 0
   const regionTop = options.padding + titleBand + startBand
-  const groupPadding = 26
   let cursorX = options.padding
   const placedRegions: FlowchartPlacedRegion[] = []
   const positions: { cells: Cell[]; x: number }[] = []
-  let headerHeight = 44
+  const header = regionTextMetrics(preset, theme.fontSize)
+  let headerHeight = regions.length ? 44 : 0
   for (const group of preparedGroups)
     if (group.region) {
-      const groupWidth =
-        group.count * options.nodeWidth + (group.count - 1) * options.columnGap + groupPadding * 2
+      const textLimit = groupWidth(group.count) - 44
       headerHeight = Math.max(
         headerHeight,
-        wrapLabel(group.region.label, groupWidth - 44, 16).length * 23 +
+        wrapLabel(group.region.label, textLimit, header.titleSize).length * header.titleStep +
           (group.region.description
-            ? wrapLabel(group.region.description, groupWidth - 44, 12).length * 18
+            ? wrapLabel(group.region.description, textLimit, header.descriptionSize).length *
+              header.descriptionStep
             : 0) +
           28
       )
     }
-  const regionHeight =
-    headerHeight + 28 + rows * rowHeight + (rows - 1) * options.rowGap + groupPadding
+  // Horizontal annotations can extend above the first or below the last row.
+  const cellsById = new Map(columns.flat().map((cell) => [cell.node.id, cell]))
+  let topGap = regions.length ? 28 : 0
+  let bottomGap = groupPadding
+  for (const { edge, height } of annotations) {
+    const source = cellsById.get(edge.source)
+    const target = cellsById.get(edge.target)
+    if (!source || !target || source.row !== target.row) continue
+    const halfHeight = height / 2 + 8
+    const center = rowCenters[source.row]!
+    topGap = Math.max(topGap, halfHeight - center)
+    bottomGap = Math.max(bottomGap, halfHeight - (gridHeight - center))
+  }
+  const gridTop = headerHeight + topGap
+  const regionHeight = gridTop + gridHeight + bottomGap
   for (const group of preparedGroups) {
-    const width =
-      group.count * options.nodeWidth + (group.count - 1) * options.columnGap + groupPadding * 2
+    const width = groupWidth(group.count)
     positions.push({ cells: group.cells, x: cursorX + groupPadding })
     if (group.region)
       placedRegions.push({
@@ -258,37 +322,57 @@ export function layoutFlowchart(
         y: regionTop,
         width,
         height: regionHeight,
-        style: { ...theme.region, ...group.region.style },
-        titleLines: wrapLabel(group.region.label, width - 44, 16),
+        style: mergeStyle(theme.region, group.region.style),
+        titleLines: wrapLabel(group.region.label, width - 44, header.titleSize),
         descriptionLines: group.region.description
-          ? wrapLabel(group.region.description, width - 44, 12)
+          ? wrapLabel(group.region.description, width - 44, header.descriptionSize)
           : [],
         headerHeight,
         columns: group.count
       })
     cursorX += width + options.regionGap
   }
-  const width = Math.max(
-    options.nodeWidth + options.padding * 2 + 52,
-    cursorX - (preparedGroups.length ? options.regionGap : 0) + options.padding
-  )
-  const nodeY = regionTop + headerHeight + 28
+  let left = placedRegions[0]?.x ?? 0
+  placedRegions.forEach((region, index) => {
+    const next = placedRegions[index + 1]
+    const end = region.x + region.width
+    const right = next ? (end + next.x) / 2 : end
+    region.lane = { x: left, y: region.y, width: right - left, height: region.height }
+    left = right
+  })
+  const nodeY = regionTop + gridTop
   const placedNodes: FlowchartPlacedNode[] = []
+  function placeNode(node: FlowchartNode, x: number, y: number, row: number, column: number) {
+    const { height, style, lines, symbol } = fitted.get(node.id)!
+    const placed: FlowchartPlacedNode = {
+      node,
+      x,
+      y,
+      width: options.nodeWidth,
+      height,
+      style,
+      lines,
+      row,
+      column
+    }
+    if (symbol)
+      placed.symbol = {
+        x: x + placed.width / 2 - symbol.width / 2,
+        y: y + height / 2 - symbol.height / 2,
+        ...symbol
+      }
+    placedNodes.push(placed)
+  }
   for (const position of positions) {
     const firstColumn = position.cells[0]?.column ?? 0
     for (const cell of position.cells) {
-      const height = heights.get(cell.node.id)!
-      placedNodes.push({
-        node: cell.node,
-        x: position.x + (cell.column - firstColumn) * (options.nodeWidth + options.columnGap),
-        y: nodeY + cell.row * (rowHeight + options.rowGap) + (rowHeight - height) / 2,
-        width: options.nodeWidth,
-        height,
-        style: styles.get(cell.node.id)!,
-        lines: text.get(cell.node.id)!,
-        row: cell.row,
-        column: cell.column
-      })
+      placeNode(
+        cell.node,
+        position.x + (cell.column - firstColumn) * (options.nodeWidth + options.columnGap),
+        nodeY + rowCenters[cell.row]! - nodeHeight(cell.node) / 2,
+        cell.row,
+        cell.column
+      )
     }
   }
   const normalBottom = preparedGroups.length
@@ -298,33 +382,11 @@ export function layoutFlowchart(
     options.terminalPlacement === 'left'
       ? options.padding + groupPadding
       : (width - options.nodeWidth) / 2
-  if (start)
-    placedNodes.push({
-      node: start,
-      x: terminalX,
-      y: options.padding + titleBand,
-      width: options.nodeWidth,
-      height: heights.get(start.id)!,
-      style: styles.get(start.id)!,
-      lines: text.get(start.id)!,
-      row: -1,
-      column: -1
-    })
-  if (end)
-    placedNodes.push({
-      node: end,
-      x: terminalX,
-      y: normalBottom + terminalGap,
-      width: options.nodeWidth,
-      height: heights.get(end.id)!,
-      style: styles.get(end.id)!,
-      lines: text.get(end.id)!,
-      row: rows,
-      column: -1
-    })
+  if (start) placeNode(start, terminalX, options.padding + titleBand, -1, -1)
+  if (end) placeNode(end, terminalX, normalBottom + terminalGap, rows, -1)
   const height = Math.max(
     180,
-    normalBottom + (end ? terminalGap + heights.get(end.id)! : 0) + options.padding
+    normalBottom + (end ? terminalGap + nodeHeight(end) : 0) + options.padding
   )
   const placedEdges = routeFlowchartEdges(
     placedNodes,

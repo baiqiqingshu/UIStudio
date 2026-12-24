@@ -1,4 +1,5 @@
 import { fishboneThemes } from '../themes'
+import { yunlongTheme } from './yunlong'
 import type {
   FlowchartPreset,
   FlowchartTheme,
@@ -6,6 +7,9 @@ import type {
   FlowchartShapeStyle,
   FlowchartLayoutOptions
 } from './types'
+
+export const defaultFlowchartPreset: FlowchartPreset = 'yunlong'
+type PalettePreset = Exclude<FlowchartPreset, 'yunlong' | 'mono'>
 
 const shape = (
   fill: string,
@@ -30,10 +34,10 @@ const palettes = {
   forest: ['#f1f7ed', '#a6c292', '#49683d', '#faf6df', '#c4b174', '#756435', '#f5f9f0', '#89a38a'],
   sunset: ['#fff1e9', '#e9b7a0', '#99634e', '#fff5d9', '#e8c581', '#9c7937', '#fff8f3', '#b99c94'],
   midnight: ['#263d46', '#54857e', '#d7f7ed', '#4a402c', '#ae9667', '#ffe9b1', '#202c3a', '#94a3b8']
-} as const satisfies Record<FlowchartPreset, readonly string[]>
+} as const satisfies Record<PalettePreset, readonly string[]>
 
-export const flowchartThemes = Object.fromEntries(
-  (Object.keys(palettes) as FlowchartPreset[]).map((key) => {
+const paletteThemes = Object.fromEntries(
+  (Object.keys(palettes) as PalettePreset[]).map((key) => {
     const source = fishboneThemes[key]
     const p = palettes[key]
     const dark = key === 'midnight'
@@ -73,7 +77,43 @@ export const flowchartThemes = Object.fromEntries(
       } satisfies FlowchartTheme
     ]
   })
-) as Record<FlowchartPreset, FlowchartTheme>
+) as Record<PalettePreset, FlowchartTheme>
+
+const monoActivity: FlowchartShapeStyle = {
+  ...shape('#ffffff', '#2d3142', '#2d3142', '"Microsoft YaHei", sans-serif'),
+  fontSize: 14,
+  lineWidth: 1.2,
+  radius: 6
+}
+
+const monoTheme: FlowchartTheme = {
+  background: '#ffffff',
+  fontFamily: monoActivity.fontFamily,
+  fontSize: monoActivity.fontSize,
+  activity: monoActivity,
+  decision: { ...monoActivity, fill: '#f0f2f5' },
+  start: { ...monoActivity, fill: '#2d3142', textColor: '#ffffff' },
+  end: { ...monoActivity, stroke: '#4f5d75' },
+  region: {
+    fill: '#f0f2f5',
+    stroke: '#8a94a6',
+    titleColor: '#2d3142',
+    textColor: '#4f5d75'
+  },
+  edge: {
+    stroke: '#4f5d75',
+    textColor: '#4f5d75',
+    lineWidth: 1.2,
+    dashed: false,
+    arrow: true
+  }
+}
+
+export const flowchartThemes: Record<FlowchartPreset, FlowchartTheme> = {
+  yunlong: yunlongTheme,
+  mono: monoTheme,
+  ...paletteThemes
+}
 
 export function validateStyle(style: unknown, kind: 'shape' | 'region' | 'edge'): void {
   if (!style || typeof style !== 'object' || Array.isArray(style)) throw new Error('样式必须为对象')
@@ -104,7 +144,7 @@ export function validateStyle(style: unknown, kind: 'shape' | 'region' | 'edge')
   }
 }
 export function resolveFlowchartTheme(
-  preset: FlowchartPreset = 'ocean',
+  preset: FlowchartPreset = defaultFlowchartPreset,
   overrides: FlowchartThemeOverrides = {}
 ): FlowchartTheme {
   const base = flowchartThemes[preset]
@@ -136,6 +176,9 @@ export function resolveFlowchartTheme(
 function clean(value: object) {
   return Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined))
 }
+export function mergeStyle<T extends object>(base: T, overrides?: Partial<T>): T {
+  return overrides ? { ...base, ...clean(overrides) } : { ...base }
+}
 function structuredCopy<T>(value: T): T {
   return JSON.parse(JSON.stringify(value))
 }
@@ -152,7 +195,8 @@ export const defaultFlowchartOptions: FlowchartLayoutOptions = {
   padding: 40,
   optimizeAlignment: true,
   balanceRegions: true,
-  terminalPlacement: 'aligned'
+  terminalPlacement: 'aligned',
+  edgeCrossing: 'bridge'
 }
 export function resolveFlowchartOptions(
   overrides: Partial<FlowchartLayoutOptions> = {}
@@ -183,6 +227,9 @@ export function resolveFlowchartOptions(
         throw new Error(`${key} 必须是 ${min}–${max} 的整数`)
     } else if (['showTitle', 'optimizeAlignment', 'balanceRegions'].includes(key)) {
       if (typeof value !== 'boolean') throw new Error(`${key} 必须为布尔值`)
+    } else if (key === 'edgeCrossing') {
+      if (value !== 'bridge' && value !== 'plain')
+        throw new Error('edgeCrossing 必须为 bridge / plain')
     } else if (key === 'terminalPlacement') {
       if (!['aligned', 'left', 'auto'].includes(String(value)))
         throw new Error('terminalPlacement 必须为 aligned / left / auto')

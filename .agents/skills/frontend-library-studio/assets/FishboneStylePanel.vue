@@ -13,6 +13,7 @@ const theme = defineModel<Partial<FishboneTheme>>('theme', { required: true })
 
 const presets: Record<FishbonePreset, string> = {
   industrial: '工艺图纸',
+  mono: '黑白',
   print: '黑白印刷',
   ink: '黑白鱼骨',
   report: '质量报告',

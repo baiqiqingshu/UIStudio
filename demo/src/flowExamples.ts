@@ -8,18 +8,8 @@ export const flowExamples: { name: string; description: string; data: FlowchartD
       title: '采购申请与审批',
       regions: [
         { id: 'request', label: '申请部门', description: '发起申请 · 完善采购信息' },
-        {
-          id: 'review',
-          label: '审批中心',
-          description: '部门审核 · 预算确认',
-          style: { fill: '#f4f6fc', stroke: '#e2e7f2', titleColor: '#687dac' }
-        },
-        {
-          id: 'execute',
-          label: '采购执行',
-          description: '订单执行 · 验收入库',
-          style: { fill: '#fcf8f1', stroke: '#eee6d6', titleColor: '#a58b56' }
-        }
+        { id: 'review', label: '审批中心', description: '部门审核 · 预算确认' },
+        { id: 'execute', label: '采购执行', description: '订单执行 · 验收入库' }
       ],
       nodes: [
         { id: 'start', type: 'start', label: '开始' },

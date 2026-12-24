@@ -30,6 +30,25 @@ export const fishboneThemes: Record<FishbonePreset, ResolvedFishboneTheme> = {
     lineWidth: 2,
     nodeRadius: 10
   }),
+  mono: definePreset({
+    headStyle: 'rounded',
+    tailStyle: 'chevron',
+    spineStyle: 'line',
+    boneStyle: 'straight',
+    categoryStyle: 'outline',
+    causeStyle: 'underline',
+    background: '#ffffff',
+    spineColor: '#2d3142',
+    branchColors: ['#2d3142', '#4f5d75', '#8a94a6', '#5a6580', '#b8bfca'],
+    textColor: '#2d3142',
+    mutedColor: '#4f5d75',
+    headBackground: '#ffffff',
+    headTextColor: '#2d3142',
+    fontFamily: '"Microsoft YaHei", sans-serif',
+    fontSize: 14,
+    lineWidth: 1.2,
+    nodeRadius: 6
+  }),
   classic: definePreset({
     headStyle: 'rounded',
     tailStyle: 'chevron',
