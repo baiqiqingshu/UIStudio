@@ -1,4 +1,8 @@
-import { FlowchartData, FlowchartPreset, FlowchartThemeOverrides, FlowchartLayoutOptions, FlowchartLayout } from './types';
+import { FlowchartData, FlowchartPreset, FlowchartThemeOverrides, FlowchartLayoutOptions, FlowchartPlacedRegion, FlowchartLayout } from './types';
+export declare function regionHeaderPosition(region: FlowchartPlacedRegion, align: FlowchartLayoutOptions['regionHeaderAlign']): {
+    x: number;
+    anchor: string;
+};
 export declare function regionTextMetrics(preset: FlowchartPreset, fontSize: number): {
     titleSize: number;
     titleStep: number;

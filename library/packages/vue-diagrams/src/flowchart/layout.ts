@@ -4,7 +4,9 @@ import {
   defaultFlowchartPreset,
   mergeStyle,
   resolveFlowchartOptions,
-  resolveFlowchartTheme
+  resolveFlowchartTheme,
+  resolveNodeStyle,
+  terminalShape
 } from './themes'
 import { yunlongCaptionGap, yunlongSymbolSizes } from './yunlong'
 import { validateFlowchart } from './validate'
@@ -30,13 +32,16 @@ interface Cell {
 function fitNodeText(
   node: FlowchartNode,
   style: FlowchartShapeStyle,
-  width: number,
-  maxHeight: number,
+  options: FlowchartLayoutOptions,
   preset: FlowchartPreset
 ) {
-  const symbol = preset === 'yunlong' ? yunlongSymbolSizes[node.type] : undefined
-  const terminal = node.type === 'start' || node.type === 'end'
+  const { nodeWidth: width, maxNodeHeight: maxHeight } = options
+  const terminal = terminalShape(node.type, options)
   const decision = node.type === 'decision'
+  const symbol =
+    (terminal && terminal !== 'pill') || (decision && preset === 'yunlong')
+      ? yunlongSymbolSizes[node.type]
+      : undefined
   const ellipse = node.shape === 'ellipse'
   // Outside captions occupy only the upper right quadrant, leaving both port axes clear.
   const factor = symbol || decision ? 2 : ellipse ? 1.6 : 1
@@ -68,6 +73,17 @@ function fitNodeText(
   const height = Math.min(maxHeight, requiredHeight())
   return { symbol, lines, height, style: { ...style, fontSize } }
 }
+export function regionHeaderPosition(
+  region: FlowchartPlacedRegion,
+  align: FlowchartLayoutOptions['regionHeaderAlign']
+) {
+  const { x, width } = region.lane ?? region
+  return {
+    x: align === 'center' ? x + width / 2 : align === 'right' ? x + width - 26 : x + 26,
+    anchor: align === 'center' ? 'middle' : align === 'right' ? 'end' : 'start'
+  }
+}
+
 export function regionTextMetrics(preset: FlowchartPreset, fontSize: number) {
   if (preset !== 'yunlong')
     return { titleSize: 16, titleStep: 23, descriptionSize: 12, descriptionStep: 18 }
@@ -246,9 +262,8 @@ export function layoutFlowchart(
       node.id,
       fitNodeText(
         node,
-        mergeStyle(theme[node.type], node.style),
-        options.nodeWidth,
-        options.maxNodeHeight,
+        resolveNodeStyle(node, theme, overrides, preset, options),
+        options,
         preset
       )
     ])
@@ -388,9 +403,25 @@ export function layoutFlowchart(
     180,
     normalBottom + (end ? terminalGap + nodeHeight(end) : 0) + options.padding
   )
+  const headerBlocks = placedRegions.map((region) => {
+    const { x, anchor } = regionHeaderPosition(region, options.regionHeaderAlign)
+    const width = Math.max(
+      0,
+      ...region.titleLines.map((line) => textWidth(line, header.titleSize)),
+      ...region.descriptionLines.map((line) => textWidth(line, header.descriptionSize))
+    )
+    return {
+      x: anchor === 'middle' ? x - width / 2 : anchor === 'end' ? x - width : x,
+      y: (region.lane ?? region).y,
+      width,
+      // A first-row top port stem ends 10px below the header.
+      height: region.headerHeight - 4
+    }
+  })
   const placedEdges = routeFlowchartEdges(
     placedNodes,
     placedRegions,
+    headerBlocks,
     data.edges,
     width,
     height,

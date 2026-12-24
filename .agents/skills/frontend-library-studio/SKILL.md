@@ -10,7 +10,7 @@ description: "在 Vue 3.5 中接入 @ui-studio/vue-diagrams 云龙分区流程�
 ## 预览与安装
 
 1. 双击本技能目录的 [index.html](./index.html)，无需服务器或网络。默认打开[流程图](./index.html#flowchart)，顶部可切换到[鱼骨图](./index.html#fishbone)。[Examples.vue](./assets/Examples.vue) 负责导航，同一页面内切换保留两张图的修改。刷新或关闭前，点「复制 Vue 代码」，将含当前数据和样式的组件粘贴到 `.vue` 文件，也可复制数据 JSON 或下载 SVG / PNG。
-2. 先找随技能或发布附件提供的 `ui-studio-vue-diagrams-1.5.1.tgz`。若只有 [Frontend Library Studio](https://github.com/baiqiqingshu/UIStudio) 仓库，在 `library/` 下依次执行 `npm ci`、`npm run build` 和 `npm run pack:lib`，从仓库根目录的 `dist/` 取安装包。把安装包放到已有 Vue 项目根目录，运行 `npm install ./ui-studio-vue-diagrams-1.5.1.tgz`。项目需有 `vue@^3.5.0`；不要假设组件包已发布到公共注册表。
+2. 先找随技能或发布附件提供的 `ui-studio-vue-diagrams-1.5.2.tgz`。若只有 [Frontend Library Studio](https://github.com/baiqiqingshu/UIStudio) 仓库，在 `library/` 下依次执行 `npm ci`、`npm run build` 和 `npm run pack:lib`，从仓库根目录的 `dist/` 取安装包。把安装包放到已有 Vue 项目根目录，运行 `npm install ./ui-studio-vue-diagrams-1.5.2.tgz`。项目需有 `vue@^3.5.0`；不要假设组件包已发布到公共注册表。
 3. 只需要图表时粘贴复制的组件。要保留文字、样式、复制和下载控件，按图表类型复用下列宿主，无需引入导航。
 
 ## 分区流程图：默认云龙
@@ -45,6 +45,7 @@ const data = ref<FlowchartData>({
 
 - `editable` 开启原位编辑。点击标题、节点、分区名称或说明可改文字，点击连线或标注可改连线文字。回车或失焦提交，Esc 撤销。`update:data` 返回校验后的完整 `FlowchartData`，`v-model:data` 据此替换 `data.value`。外部控件和保存操作都应读取最新数据；用 `@error` 提示错误。只读展示用 `:data="data"` 并移除 `editable`。
 - 离线示例中，在「泳道样式 → 表头对齐」设置泳道名称和说明的水平对齐。Vue 中用 `options.regionHeaderAlign`，可选 `'left'`（默认）、`'center'` 或 `'right'`。要调整起止节点位置，请改用 `options.terminalPlacement`。
+- 所有主题默认用实心圆点表示开始、带环圆点表示结束。`options.startShape` 和 `options.endShape` 分别控制开始和结束形状，均可设为 `'dot'`（实心圆点）、`'ring'`（带环圆点）或 `'pill'`（胶囊形）。离线示例中可在「节点样式」分别选择「开始形状」和「结束形状」，颜色等按节点分类设置。
 - `FlowchartDiagram` 和流程图示例默认都用 `defaultFlowchartPreset`（`yunlong`，云龙），也可传 `preset` 选择 `ocean`、`classic`、`forest`、`sunset`、`midnight`、`mono`。两种图均可使用 `mono`（黑白），白底、灰阶线条和深灰文字。用 `theme` 传 `FlowchartThemeOverrides` 覆盖样式，不改 `flowchartThemes.yunlong` 等内置对象。流程图的节点设置按活动、判断、开始、结束分别生效。可调画布、字体、线宽、字重、活动圆角、泳道表头与说明、连线标注、虚线和箭头；布局设置包含跨线桥、间距、列容量和对齐。切换预设清除样式覆盖，保留布局和文字；复制 Vue 代码携带当前数据、预设、主题和布局。宿主「重置样式」时清空样式覆盖，保留数据。
 - `validateFlowchart` 要求 `version: 1`，最多 200 个节点、400 条边、30 个分区。文字非空且最多 120 个 Unicode 码点，不需要的可选文字字段可省略。ID 同类唯一，边必须引用已有节点。`start` / `end` 各最多一个且不设 `regionId`；`activity` / `decision` 可归入已有分区。
 

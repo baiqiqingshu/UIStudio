@@ -98,6 +98,8 @@ export interface FlowchartLayoutOptions {
   balanceRegions: boolean
   /** aligned: top/bottom on one axis; left: shared left axis; auto: normal grid cells. */
   terminalPlacement: 'aligned' | 'left' | 'auto'
+  startShape?: 'dot' | 'ring' | 'pill'
+  endShape?: 'dot' | 'ring' | 'pill'
   /** Display only; defaults to bridge without changing routed points. */
   edgeCrossing?: 'bridge' | 'plain'
 }

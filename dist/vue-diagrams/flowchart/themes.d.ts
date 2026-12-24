@@ -1,8 +1,10 @@
-import { FlowchartPreset, FlowchartTheme, FlowchartThemeOverrides, FlowchartLayoutOptions } from './types';
+import { FlowchartNode, FlowchartNodeType, FlowchartPreset, FlowchartTheme, FlowchartThemeOverrides, FlowchartShapeStyle, FlowchartLayoutOptions } from './types';
 export declare const defaultFlowchartPreset: FlowchartPreset;
 export declare const flowchartThemes: Record<FlowchartPreset, FlowchartTheme>;
 export declare function validateStyle(style: unknown, kind: 'shape' | 'region' | 'edge'): void;
 export declare function resolveFlowchartTheme(preset?: FlowchartPreset, overrides?: FlowchartThemeOverrides): FlowchartTheme;
 export declare function mergeStyle<T extends object>(base: T, overrides?: Partial<T>): T;
+export declare function resolveNodeStyle(node: FlowchartNode, theme: FlowchartTheme, overrides: FlowchartThemeOverrides, preset: FlowchartPreset, options: FlowchartLayoutOptions): FlowchartShapeStyle;
 export declare const defaultFlowchartOptions: FlowchartLayoutOptions;
+export declare function terminalShape(kind: FlowchartNodeType, options: FlowchartLayoutOptions): "pill" | "dot" | "ring" | undefined;
 export declare function resolveFlowchartOptions(overrides?: Partial<FlowchartLayoutOptions>): FlowchartLayoutOptions;

@@ -414,8 +414,30 @@ function download(format: 'svg' | 'png') {
           </div>
         </details>
 
-        <details>
+        <details open>
           <summary>节点样式</summary>
+          <label class="select-row">
+            开始形状
+            <select
+              :value="layout.startShape"
+              @change="options.startShape = read($event) as FlowchartLayoutOptions['startShape']"
+            >
+              <option value="dot">实心圆点</option>
+              <option value="ring">带环圆点</option>
+              <option value="pill">胶囊形</option>
+            </select>
+          </label>
+          <label class="select-row">
+            结束形状
+            <select
+              :value="layout.endShape"
+              @change="options.endShape = read($event) as FlowchartLayoutOptions['endShape']"
+            >
+              <option value="dot">实心圆点</option>
+              <option value="ring">带环圆点</option>
+              <option value="pill">胶囊形</option>
+            </select>
+          </label>
           <label class="select-row">
             节点分类
             <select v-model="nodeType">

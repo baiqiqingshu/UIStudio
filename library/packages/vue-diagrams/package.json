@@ -1,6 +1,6 @@
 {
   "name": "@frontend-library-studio/vue-diagrams-source",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "private": true,
   "type": "module",
   "description": "Vue 3 fishbone and automatic region flowchart diagrams with customizable styles and image export",

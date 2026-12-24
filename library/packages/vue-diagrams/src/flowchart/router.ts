@@ -151,6 +151,7 @@ function simplify(points: FlowchartPoint[]): FlowchartPoint[] {
 export function routeFlowchartEdges(
   nodes: FlowchartPlacedNode[],
   regions: FlowchartPlacedRegion[],
+  headerBlocks: FlowchartBox[],
   edges: FlowchartEdge[],
   width: number,
   height: number,
@@ -159,14 +160,15 @@ export function routeFlowchartEdges(
   // New ports, channel costs or an earlier label can consume the only viable space.
   // Retry the original routing and placement together in that case.
   return (
-    route(nodes, regions, edges, width, height, theme, true) ??
-    route(nodes, regions, edges, width, height, theme, false)!
+    route(nodes, regions, headerBlocks, edges, width, height, theme, true) ??
+    route(nodes, regions, headerBlocks, edges, width, height, theme, false)!
   )
 }
 
 function route(
   nodes: FlowchartPlacedNode[],
   regions: FlowchartPlacedRegion[],
+  headerBlocks: FlowchartBox[],
   edges: FlowchartEdge[],
   width: number,
   height: number,
@@ -181,14 +183,6 @@ function route(
     width,
     height: regions[i]!.headerHeight
   }))
-  // Only allow narrow vertical channels beside shared borders. Header text
-  // reserves at least 26px on each side regardless of alignment.
-  const headerBlocks = headers.map(({ x, y, width, height }, i) => {
-    const left = i ? CLEARANCE + 14 : 0
-    const right = i + 1 < headers.length ? CLEARANCE + 14 : 0
-    // A first-row top port stem ends 10px below the header.
-    return { x: x + left, y, width: width - left - right, height: height - 4 }
-  })
   const obstacles: FlowchartBox[] = [...nodes, ...headerBlocks]
   const outgoing = new Map<string, string[]>()
   if (optimize)

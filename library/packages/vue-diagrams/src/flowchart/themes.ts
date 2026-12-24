@@ -1,6 +1,8 @@
 import { fishboneThemes } from '../themes'
 import { yunlongTheme } from './yunlong'
 import type {
+  FlowchartNode,
+  FlowchartNodeType,
   FlowchartPreset,
   FlowchartTheme,
   FlowchartThemeOverrides,
@@ -52,13 +54,13 @@ const paletteThemes = Object.fromEntries(
         start: shape(
           dark ? '#1c6f61' : '#148b78',
           dark ? '#6cc9ad' : '#148b78',
-          '#ffffff',
+          source.textColor,
           source.fontFamily
         ),
         end: shape(
-          dark ? '#38485c' : '#edf1f6',
-          dark ? '#8393a8' : '#b9c6d5',
-          dark ? '#dfe7f0' : '#526477',
+          dark ? '#8393a8' : '#526477',
+          dark ? '#8393a8' : '#526477',
+          source.textColor,
           source.fontFamily
         ),
         region: {
@@ -92,8 +94,8 @@ const monoTheme: FlowchartTheme = {
   fontSize: monoActivity.fontSize,
   activity: monoActivity,
   decision: { ...monoActivity, fill: '#f0f2f5' },
-  start: { ...monoActivity, fill: '#2d3142', textColor: '#ffffff' },
-  end: { ...monoActivity, stroke: '#4f5d75' },
+  start: { ...monoActivity, fill: '#2d3142' },
+  end: { ...monoActivity, fill: '#2d3142' },
   region: {
     fill: '#f0f2f5',
     stroke: '#8a94a6',
@@ -179,6 +181,48 @@ function clean(value: object) {
 export function mergeStyle<T extends object>(base: T, overrides?: Partial<T>): T {
   return overrides ? { ...base, ...clean(overrides) } : { ...base }
 }
+
+function pillTextColor(fill: string): string {
+  const color = fill.trim().toLowerCase()
+  const hex = /^#([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/.exec(color)?.[1]
+  const rgb = hex
+    ? (hex.length <= 4 ? hex.replace(/./g, '$&$&') : hex)
+        .match(/../g)!
+        .map((channel) => parseInt(channel, 16))
+    : /^rgba?\(/.test(color)
+      ? color.match(/[\d.]+%?/g)?.map((v) => parseFloat(v) * (v.endsWith('%') ? 2.55 : 1))
+      : undefined
+  if (!rgb || rgb.length < 3) return color === 'black' ? '#ffffff' : '#2d3142'
+  const brightness = rgb[0]! * 0.299 + rgb[1]! * 0.587 + rgb[2]! * 0.114
+  return brightness < 128 ? '#ffffff' : '#2d3142'
+}
+
+export function resolveNodeStyle(
+  node: FlowchartNode,
+  theme: FlowchartTheme,
+  overrides: FlowchartThemeOverrides,
+  preset: FlowchartPreset,
+  options: FlowchartLayoutOptions
+): FlowchartShapeStyle {
+  const kind = node.type
+  const style = mergeStyle(theme[kind], node.style)
+  if (terminalShape(kind, options) !== 'pill') return style
+
+  const customFill = node.style?.fill ?? overrides[kind]?.fill
+  const customText = node.style?.textColor ?? overrides[kind]?.textColor
+  // Preserve the original palette pill colors without using pale fills for symbols.
+  if (kind === 'end' && preset !== 'mono' && preset !== 'yunlong') {
+    const dark = preset === 'midnight'
+    style.stroke = node.style?.stroke ?? overrides.end?.stroke ?? (dark ? '#8393a8' : '#b9c6d5')
+    if (customFill === undefined) {
+      style.fill = dark ? '#38485c' : '#edf1f6'
+      style.textColor = customText ?? (dark ? '#dfe7f0' : '#526477')
+      return style
+    }
+  }
+  style.textColor = customText ?? pillTextColor(style.fill)
+  return style
+}
 function structuredCopy<T>(value: T): T {
   return JSON.parse(JSON.stringify(value))
 }
@@ -197,7 +241,14 @@ export const defaultFlowchartOptions: FlowchartLayoutOptions = {
   optimizeAlignment: true,
   balanceRegions: true,
   terminalPlacement: 'aligned',
+  startShape: 'dot',
+  endShape: 'ring',
   edgeCrossing: 'bridge'
+}
+export function terminalShape(kind: FlowchartNodeType, options: FlowchartLayoutOptions) {
+  if (kind === 'start') return options.startShape
+  if (kind === 'end') return options.endShape
+  return undefined
 }
 export function resolveFlowchartOptions(
   overrides: Partial<FlowchartLayoutOptions> = {}
@@ -234,6 +285,9 @@ export function resolveFlowchartOptions(
     } else if (key === 'edgeCrossing') {
       if (value !== 'bridge' && value !== 'plain')
         throw new Error('edgeCrossing 必须为 bridge / plain')
+    } else if (key === 'startShape' || key === 'endShape') {
+      if (value !== 'dot' && value !== 'ring' && value !== 'pill')
+        throw new Error(`${key} 必须为 dot / ring / pill`)
     } else if (key === 'terminalPlacement') {
       if (!['aligned', 'left', 'auto'].includes(String(value)))
         throw new Error('terminalPlacement 必须为 aligned / left / auto')

@@ -1,8 +1,8 @@
 import { escapeXml } from '../svg'
 import { wrapLabel } from './text'
 import { crossingPaths } from './crossings'
-import { layoutFlowchart, regionTextMetrics } from './layout'
-import { defaultFlowchartPreset } from './themes'
+import { layoutFlowchart, regionHeaderPosition, regionTextMetrics } from './layout'
+import { defaultFlowchartPreset, terminalShape } from './themes'
 import { createYunlongPaint, yunlongCaptionGap } from './yunlong'
 import type {
   FlowchartBox,
@@ -19,22 +19,29 @@ function spans(lines: string[], x: number, step: number): string {
     .map((line, i) => `<tspan x="${x}" dy="${i ? step : 0}">${escapeXml(line)}</tspan>`)
     .join('')
 }
-function nodeSvg(placed: FlowchartPlacedNode, paint?: ReturnType<typeof createYunlongPaint>): string {
+function nodeSvg(
+  placed: FlowchartPlacedNode,
+  options: FlowchartLayoutOptions,
+  paint?: ReturnType<typeof createYunlongPaint>
+): string {
   const { style, node, lines, symbol } = placed
   const { x, y, width, height } = symbol ?? placed
   const cx = x + width / 2,
     cy = y + height / 2
   const kind = node.type
-  const terminal = kind === 'start' || kind === 'end'
-  const fill = paint && !terminal ? paint.fill(kind, style.fill, node.style?.fill) : style.fill
+  const terminal = terminalShape(kind, options)
+  const fill =
+    paint && (kind === 'activity' || kind === 'decision')
+      ? paint.fill(kind, style.fill, node.style?.fill)
+      : style.fill
   const stroke = `stroke="${escapeXml(style.stroke)}" stroke-width="${style.lineWidth}"`
   const attributes = `fill="${escapeXml(fill)}" ${stroke}${paint && !terminal ? paint.shadow : ''}`
   let geometry: string
   if (kind === 'decision')
     geometry = `<polygon points="${cx},${y} ${x + width},${cy} ${cx},${y + height} ${x},${cy}" ${attributes}/>`
-  else if (symbol && kind === 'start')
+  else if (symbol && terminal === 'dot')
     geometry = `<circle cx="${cx}" cy="${cy}" r="${width / 2}" ${attributes}/>`
-  else if (symbol && kind === 'end') {
+  else if (symbol && terminal === 'ring') {
     const innerRadius = width / 2 - Math.max(4, style.lineWidth / 2 + 2)
     geometry = `<circle cx="${cx}" cy="${cy}" r="${width / 2}" fill="#ffffff" ${stroke}/><circle cx="${cx}" cy="${cy}" r="${innerRadius}" fill="${escapeXml(fill)}"/>`
   } else if (node.shape === 'ellipse')
@@ -110,9 +117,7 @@ export function renderFlowchartSvg(
   const columns = layout.regions
     .map((region, index) => {
       const { x, y, width, height } = region.lane ?? region
-      const align = layout.options.regionHeaderAlign ?? 'left'
-      const cx = align === 'center' ? x + width / 2 : align === 'right' ? x + width - 26 : x + 26
-      const anchor = align === 'center' ? 'middle' : align === 'right' ? 'end' : 'start'
+      const { x: cx, anchor } = regionHeaderPosition(region, layout.options.regionHeaderAlign)
       const titleHeight = region.titleLines.length * header.titleStep
       const textHeight = titleHeight + region.descriptionLines.length * header.descriptionStep
       const top = y + (region.headerHeight - textHeight) / 2
@@ -165,7 +170,7 @@ export function renderFlowchartSvg(
     })
     .join('')
   const maskDefs = masks.length ? `<defs>${masks.join('')}</defs>` : ''
-  const nodes = layout.nodes.map((node) => nodeSvg(node, paint)).join('')
+  const nodes = layout.nodes.map((node) => nodeSvg(node, layout.options, paint)).join('')
   const labels = layout.edges
     .map((edge, index) => {
       const { label } = edge

@@ -960,6 +960,26 @@ defineExpose({
                 <option value="auto">随节点自动布局</option>
               </select></label
             ><label
+              >开始形状<select
+                aria-label="开始形状"
+                :value="currentOptions.startShape"
+                @change="setOption('startShape', ($event.target as HTMLSelectElement).value)"
+              >
+                <option value="dot">实心圆点</option>
+                <option value="ring">带环圆点</option>
+                <option value="pill">胶囊形</option>
+              </select></label
+            ><label
+              >结束形状<select
+                aria-label="结束形状"
+                :value="currentOptions.endShape"
+                @change="setOption('endShape', ($event.target as HTMLSelectElement).value)"
+              >
+                <option value="dot">实心圆点</option>
+                <option value="ring">带环圆点</option>
+                <option value="pill">胶囊形</option>
+              </select></label
+            ><label
               >纵向间距<input
                 type="number"
                 aria-label="流程图纵向间距"
