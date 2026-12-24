@@ -87,6 +87,7 @@ export interface FlowchartLayoutOptions {
     columnGap: number;
     rowGap: number;
     regionGap: number;
+    regionHeaderAlign?: 'left' | 'center' | 'right';
     padding: number;
     optimizeAlignment: boolean;
     /** Split dense regions using the typical population of neighboring regions. */

@@ -110,6 +110,7 @@ const data = ref<FlowchartData>({
 | `balanceRegions`    | true    | 参考其他区域节点数量，将明显较长的区域适当分列                                      |
 | `optimizeAlignment` | true    | 根据跨列连接优化行位置，优先使直接连接的节点同行                                    |
 | `terminalPlacement` | aligned | aligned：开始置顶、结束置底、纵向对齐；left：共用左侧轴线；auto：按普通节点纳入布局 |
+| `regionHeaderAlign` | `'left'` | 泳道名称和说明的水平对齐：`'left'` 左对齐、`'center'` 居中、`'right'` 右对齐 |
 | `nodeWidth`         | 220     | 160–360 像素                                                                        |
 | `showTitle`         | false   | 是否显示图表标题；隐藏时不占用顶部空间，预览与导出保持一致                          |
 | `maxNodeWidth`      | 360     | 120–600 像素；所有图形的最大宽度，实际宽度取 `nodeWidth` 与此值的较小值             |
@@ -121,6 +122,8 @@ const data = ref<FlowchartData>({
 | `edgeCrossing`      | bridge  | bridge 跨线桥 / plain 普通折线，不影响路径坐标                                      |
 
 区域横向排列，区域内以连接的拓扑顺序竖向布局；环内保留稳定输入顺序。超过容量后采用折返分列，连续流程在列边界优先同行。之后使用连接代价优化行位置，并在节点周边通道中寻找带折弯代价的避障路径。
+
+离线示例中的「泳道样式 → 表头对齐」对应 `options.regionHeaderAlign`，不改变起止节点位置。
 
 行对齐是启发式优化：节点占位、分支、回流及区域顺序可能冲突，不保证所有直接连接都同行，也不保证所有连线零交叉。对于密集流程可调整端口、间距和每列容量。
 

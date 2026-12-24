@@ -1,4 +1,4 @@
-import { ref as Ht, shallowRef as ee, watch as At, defineComponent as oe, computed as Yt, openBlock as ut, createElementBlock as gt, normalizeStyle as jt, unref as bt, toDisplayString as ne, useId as ce, withDirectives as de, vModelText as fe, createCommentVNode as he, nextTick as ue } from "vue";
+import { ref as At, shallowRef as ee, watch as Ft, defineComponent as oe, computed as Yt, openBlock as ut, createElementBlock as gt, normalizeStyle as jt, unref as bt, toDisplayString as ne, useId as ce, withDirectives as de, vModelText as fe, createCommentVNode as he, nextTick as ue } from "vue";
 const pt = { nodes: 500, depth: 12, labelLength: 120, headLabelLength: 500 };
 function ge(n) {
   let s = 0;
@@ -306,7 +306,7 @@ function me(n = "ocean", s = {}) {
     throw new Error("字体最大为 40，线宽最大为 12，圆角最大为 40");
   return e;
 }
-function nt(n, s) {
+function it(n, s) {
   return Array.from(n).reduce((i, o) => {
     const e = /[MW@%]/.test(o) ? 1 : /[A-Z]/.test(o) ? 0.78 : /[\u0000-\u00ff]/.test(o) ? 0.65 : 1.05;
     return i + e * s;
@@ -317,7 +317,7 @@ function Et(n, s, i) {
   let e = "";
   for (const t of n)
     t === `
-` || e && nt(e + t, i) > s ? (o.push(e), e = t === `
+` || e && it(e + t, i) > s ? (o.push(e), e = t === `
 ` ? "" : t) : e += t;
   return o.push(e), o;
 }
@@ -327,8 +327,8 @@ function xe(n, s = "ocean", i = {}) {
     const G = [];
     let V = 0, I = 0;
     const W = ($, w, k) => {
-      const C = Et($.label, 210, e), T = G.length;
-      G.push({ node: $, depth: w, parent: k, text: C, offset: V }), V += C.length * t + 20, I = Math.max(I, w), $.children?.forEach((A) => W(A, w + 1, T));
+      const C = Et($.label, 210, e), P = G.length;
+      G.push({ node: $, depth: w, parent: k, text: C, offset: V }), V += C.length * t + 20, I = Math.max(I, w), $.children?.forEach((F) => W(F, w + 1, P));
     };
     return E.children?.forEach(($) => W($, 0, -1)), { node: E, index: _, rows: G, span: Math.max(145, V + 60), width: 400 + I * 20 };
   }), r = Math.max(145, ...l.filter((E) => E.index % 2 === 0).map((E) => E.span)), a = Math.max(
@@ -339,14 +339,14 @@ function xe(n, s = "ocean", i = {}) {
     ...l.map((E) => Et(E.node.label, 230, c).length * c * 1.4 + 48)
   ), h = e + 3, u = Math.max(
     ...n.label.split(`
-`).map((E) => nt(E, h))
+`).map((E) => it(E, h))
   ), g = ye(o.headStyle, o.headWidth, u), p = Et(n.label, g.textWidth, h), x = Math.max(
     g.minHeight,
     (p.length * h * 1.4 + 12) / g.textHeightRatio
   ), d = Math.max(f + r, x / 2 + 20), y = Math.max(d + a + f, d + x / 2 + 20), M = [];
   for (let E = 0; E < Math.ceil(l.length / 2); E++)
     M.push(Math.max(l[E * 2]?.width ?? 0, l[E * 2 + 1]?.width ?? 0));
-  const z = Math.max(850, M.reduce((E, _) => E + _, 0) + g.width + 130), v = z - g.width - 16, F = o.lineWidth * 0.65, b = [], L = [], B = [], Q = (E, _, G, V, I, W, $ = "connector") => b.push({ x1: E, y1: _, x2: G, y2: V, color: I, width: W, opacity: 1, kind: $ });
+  const z = Math.max(850, M.reduce((E, _) => E + _, 0) + g.width + 130), v = z - g.width - 16, H = o.lineWidth * 0.65, b = [], L = [], N = [], Q = (E, _, G, V, I, W, $ = "connector") => b.push({ x1: E, y1: _, x2: G, y2: V, color: I, width: W, opacity: 1, kind: $ });
   Q(
     74,
     d,
@@ -357,83 +357,83 @@ function xe(n, s = "ocean", i = {}) {
     "spine"
   );
   for (const E of l) {
-    const _ = Math.floor(E.index / 2), G = 100 + M.slice(0, _).reduce((H, Z) => H + Z, 0), V = M[_], I = E.index % 2 === 0 ? -1 : 1, W = I === -1 ? r : a, $ = G + V - 18, w = $ - 135, k = d + I * W, C = o.branchColors[E.index % o.branchColors.length];
+    const _ = Math.floor(E.index / 2), G = 100 + M.slice(0, _).reduce((A, Z) => A + Z, 0), V = M[_], I = E.index % 2 === 0 ? -1 : 1, W = I === -1 ? r : a, $ = G + V - 18, w = $ - 135, k = d + I * W, C = o.branchColors[E.index % o.branchColors.length];
     Q($, d, w, k, C, o.lineWidth, "bone");
-    const T = Et(E.node.label, 230, c), A = T.length * c * 1.4 + 32, P = I === -1 ? k - A - 8 : k + 8, R = Math.max(110, Math.min(294, nt(E.node.label, c) + 64));
-    B.push({
+    const P = Et(E.node.label, 230, c), F = P.length * c * 1.4 + 32, T = I === -1 ? k - F - 8 : k + 8, R = Math.max(110, Math.min(294, it(E.node.label, c) + 64));
+    N.push({
       kind: "category",
       direction: I,
       x: w - R / 2,
-      y: P,
+      y: T,
       width: R,
-      height: A,
+      height: F,
       fill: o.background,
       stroke: C,
       radius: o.nodeRadius
     }), L.push({
       x: w,
-      y: P + c + 16 + (o.categoryStyle === "fin" ? I * 6 : 0),
-      lines: T,
+      y: T + c + 16 + (o.categoryStyle === "fin" ? I * 6 : 0),
+      lines: P,
       color: C,
       size: c,
       weight: 600,
       anchor: "middle"
     });
-    const U = I === -1 ? k + 26 : d + 30, O = E.rows.map((H) => ({
-      x: G + H.depth * 20,
-      y: U + H.offset
+    const U = I === -1 ? k + 26 : d + 30, O = E.rows.map((A) => ({
+      x: G + A.depth * 20,
+      y: U + A.offset
     }));
-    E.rows.forEach((H, Z) => {
-      const X = O[Z], q = X.y + H.text.length * t + 3;
+    E.rows.forEach((A, Z) => {
+      const X = O[Z], q = X.y + A.text.length * t + 3;
       if (L.push({
         x: X.x + 5,
         y: X.y + e,
-        lines: H.text,
-        color: H.depth === 0 ? o.textColor : o.mutedColor,
+        lines: A.text,
+        color: A.depth === 0 ? o.textColor : o.mutedColor,
         size: e,
         weight: 500,
         anchor: "start"
-      }), H.parent === -1) {
-        const it = re(
+      }), A.parent === -1) {
+        const et = re(
           $,
           d,
           w,
           k,
           Math.abs(q - d) / W,
           o.boneStyle
-        ), N = Math.max(...H.text.map((J) => nt(J, e)));
-        o.causeStyle === "card" && B.push({
+        ), B = Math.max(...A.text.map((J) => it(J, e)));
+        o.causeStyle === "card" && N.push({
           kind: "cause",
           x: X.x - 2,
           y: X.y - 6,
-          width: N + 18,
-          height: H.text.length * t + 12,
+          width: B + 18,
+          height: A.text.length * t + 12,
           fill: o.background,
           stroke: C,
           radius: Math.min(o.nodeRadius, 8)
         }), Q(
-          o.causeStyle === "card" ? X.x + N + 16 : X.x,
+          o.causeStyle === "card" ? X.x + B + 16 : X.x,
           q,
-          it.x,
+          et.x,
           q,
           C,
-          F,
+          H,
           "cause"
         );
       } else {
-        const it = O[H.parent], N = E.rows[H.parent], J = it.y + N.text.length * t + 3, K = X.x - 10;
-        Q(K, J, K, q, C, F), Q(
+        const et = O[A.parent], B = E.rows[A.parent], J = et.y + B.text.length * t + 3, K = X.x - 10;
+        Q(K, J, K, q, C, H), Q(
           K,
           q,
-          X.x + Math.max(...H.text.map((rt) => nt(rt, e))) + 8,
+          X.x + Math.max(...A.text.map((rt) => it(rt, e))) + 8,
           q,
           C,
-          F
+          H
         );
       }
     });
   }
-  return B.push({
+  return N.push({
     kind: "head",
     x: v,
     y: d - x / 2,
@@ -450,7 +450,7 @@ function xe(n, s = "ocean", i = {}) {
     size: h,
     weight: 600,
     anchor: "middle"
-  }), { width: z, height: y, lines: b, labels: L, boxes: B, theme: o };
+  }), { width: z, height: y, lines: b, labels: L, boxes: N, theme: o };
 }
 function S(n) {
   return n.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(
@@ -658,7 +658,7 @@ async function se(n, s = {}) {
 }
 const zt = { x: 0, y: 0 };
 function ze(n, s) {
-  const i = Ht(null), o = ee({ ...zt, scale: 1 }), e = Ht(!1);
+  const i = At(null), o = ee({ ...zt, scale: 1 }), e = At(!1);
   function t(f) {
     const { x: h, y: u, scale: g } = o.value;
     f.x === h && f.y === u && f.scale === g || (o.value = f, s({ ...f }));
@@ -717,8 +717,8 @@ function ze(n, s) {
       if (b.pointerType === "mouse" && !(b.buttons & 1)) return d(b);
       const L = g();
       h.set(b.pointerId, u(b));
-      const B = g(), Q = L.distance ? B.distance / L.distance : 1;
-      l(L, B, o.value.scale * Q);
+      const N = g(), Q = L.distance ? N.distance / L.distance : 1;
+      l(L, N, o.value.scale * Q);
     }
     function z(b) {
       if (!b.deltaX && !b.deltaY) return;
@@ -731,17 +731,17 @@ function ze(n, s) {
           y: o.value.y - (b.shiftKey ? 0 : b.deltaY * L)
         });
       else {
-        const B = u(b);
-        l(B, B, o.value.scale * 1.15 ** (-b.deltaY * L / 100));
+        const N = u(b);
+        l(N, N, o.value.scale * 1.15 ** (-b.deltaY * L / 100));
       }
     }
-    const v = new AbortController(), F = { signal: v.signal };
-    return f.addEventListener("pointerdown", p, F), f.addEventListener("pointermove", M, F), f.addEventListener("pointerup", d, F), f.addEventListener("pointercancel", d, F), f.addEventListener("pointerleave", y, F), f.addEventListener("lostpointercapture", d, F), f.addEventListener("wheel", z, { ...F, passive: !1 }), f.addEventListener("dblclick", a, F), () => {
+    const v = new AbortController(), H = { signal: v.signal };
+    return f.addEventListener("pointerdown", p, H), f.addEventListener("pointermove", M, H), f.addEventListener("pointerup", d, H), f.addEventListener("pointercancel", d, H), f.addEventListener("pointerleave", y, H), f.addEventListener("lostpointercapture", d, H), f.addEventListener("wheel", z, { ...H, passive: !1 }), f.addEventListener("dblclick", a, H), () => {
       v.abort();
       for (const b of h.keys()) x(b);
     };
   }
-  return At([i, n], ([f, h], u, g) => {
+  return Ft([i, n], ([f, h], u, g) => {
     h || a(), f && h && g(c(f));
   }), { viewport: i, view: o, dragging: e, zoomTo: r, resetView: a };
 }
@@ -749,7 +749,7 @@ const We = {
   key: 0,
   role: "alert",
   style: { padding: "24px", color: "#b42318" }
-}, Le = ["innerHTML"], Fe = /* @__PURE__ */ oe({
+}, Le = ["innerHTML"], He = /* @__PURE__ */ oe({
   __name: "FishboneDiagram",
   props: {
     data: {},
@@ -767,7 +767,7 @@ const We = {
         return { svg: "", error: x instanceof Error ? x : new Error(String(x)) };
       }
     });
-    At(
+    Ft(
       () => t.value.error,
       (x) => {
         x && e("error", x);
@@ -821,30 +821,30 @@ const We = {
       }, null, 12, Le))
     ], 4));
   }
-}), He = /([A-Za-z0-9_]+(?:[./-][A-Za-z0-9_]+)*|.)([)）\]】〕〉》」』｝”’，。、；：！？!?,.;:]*)/gsu;
+}), Ae = /([A-Za-z0-9_]+(?:[./-][A-Za-z0-9_]+)*|.)([)）\]】〕〉》」』｝”’，。、；：！？!?,.;:]*)/gsu;
 function lt(n, s, i) {
   return n.split(/\r\n?|\n/).flatMap((o) => {
     const e = [];
     let t = "";
     const l = (r) => {
-      t && nt(t + r, i) > s && (e.push(t), t = ""), t += r;
+      t && it(t + r, i) > s && (e.push(t), t = ""), t += r;
     };
-    for (const r of o.matchAll(He)) {
+    for (const r of o.matchAll(Ae)) {
       const a = r[0];
-      if (nt(a, i) <= s) {
+      if (it(a, i) <= s) {
         l(a);
         continue;
       }
       const c = Array.from(r[1]), f = c.pop() + r[2];
       for (const h of c) l(h);
-      if (nt(f, i) <= s) l(f);
+      if (it(f, i) <= s) l(f);
       else for (const h of f) l(h);
     }
     return e.push(t), e;
   });
 }
 const xt = (n) => `${n.x} ${n.y}`, Vt = (n, s, i) => n > Math.min(s, i) + 0.01 && n < Math.max(s, i) - 0.01;
-function Ae(n, s) {
+function Fe(n, s) {
   const { edges: i, nodes: o, regions: e, options: t } = n, l = i.map(({ points: h }) => ({
     data: h.map((u, g) => `${g ? "L" : "M"}${xt(u)}`).join(" "),
     masks: []
@@ -866,9 +866,9 @@ function Ae(n, s) {
       if (g.push(y), y.horizontal ? x.x === d.x : x.x !== d.x) continue;
       for (const z of y.horizontal ? c : a) {
         if (z.owner === u) continue;
-        const v = y.horizontal ? y : z, F = y.horizontal ? z : y;
-        if (!Vt(F.a.x, v.a.x, v.b.x) || !Vt(v.a.y, F.a.y, F.b.y)) continue;
-        const b = y.horizontal ? Math.abs(F.a.x - x.x) : Math.abs(v.a.y - x.y);
+        const v = y.horizontal ? y : z, H = y.horizontal ? z : y;
+        if (!Vt(H.a.x, v.a.x, v.b.x) || !Vt(v.a.y, H.a.y, H.b.y)) continue;
+        const b = y.horizontal ? Math.abs(H.a.x - x.x) : Math.abs(v.a.y - x.y);
         y.hits.push({ distance: b, under: z });
       }
       (y.horizontal ? a : c).push(y);
@@ -894,17 +894,17 @@ function je(n, s, i, o, e) {
     M && y.distance - M.at(-1).distance < x * 2 + 2 ? M.push(y) : d.push([y]);
   }
   for (const y of d) {
-    const M = y[0].distance, z = y.at(-1).distance, v = Math.min(x, M - 1, g - z - 1), F = f / 2 + 1.5;
-    if (y.some(({ under: Q }) => v < F + o.edges[Q.owner].style.lineWidth / 2))
+    const M = y[0].distance, z = y.at(-1).distance, v = Math.min(x, M - 1, g - z - 1), H = f / 2 + 1.5;
+    if (y.some(({ under: Q }) => v < H + o.edges[Q.owner].style.lineWidth / 2))
       continue;
-    const b = p(M - v), L = p(z + v), B = (z - M) / 2 + v;
+    const b = p(M - v), L = p(z + v), N = (z - M) / 2 + v;
     for (const Q of [1, 0]) {
-      const E = Q ? -1 : 1, _ = b.x - u * E * v, G = b.y + h * E * v, V = Math.min(b.x, L.x, _) - F, I = Math.max(b.x, L.x, _) + F, W = Math.min(b.y, L.y, G) - F, $ = Math.max(b.y, L.y, G) + F;
+      const E = Q ? -1 : 1, _ = b.x - u * E * v, G = b.y + h * E * v, V = Math.min(b.x, L.x, _) - H, I = Math.max(b.x, L.x, _) + H, W = Math.min(b.y, L.y, G) - H, $ = Math.max(b.y, L.y, G) + H;
       if (e.some(
         (k) => k.x < I && k.x + k.width > V && k.y < $ && k.y + k.height > W
       ))
         continue;
-      const w = `A${B} ${v} ${r ? 0 : 90} 0 ${Q} ${xt(L)}`;
+      const w = `A${N} ${v} ${r ? 0 : 90} 0 ${Q} ${xt(L)}`;
       n.push(`L${xt(b)} ${w}`);
       for (const k of new Set(y.map((C) => C.under.owner)))
         i[k].masks.push({ data: `M${xt(b)} ${w}`, width: f + 3 });
@@ -1048,7 +1048,7 @@ const Rt = "yunlong", Mt = (n, s, i, o) => ({
   mono: Qe,
   ...Re
 };
-function Ft(n, s) {
+function Ht(n, s) {
   if (!n || typeof n != "object" || Array.isArray(n)) throw new Error("样式必须为对象");
   const i = s === "shape" ? ["fill", "stroke", "textColor", "fontFamily"] : s === "region" ? ["fill", "stroke", "titleColor", "textColor"] : ["stroke", "textColor"], o = s === "shape" ? { fontSize: [10, 32], fontWeight: [100, 900], lineWidth: [0.5, 8], radius: [0, 40] } : s === "edge" ? { lineWidth: [0.5, 8] } : {};
   for (const [e, t] of Object.entries(n))
@@ -1073,7 +1073,7 @@ function Ne(n = Rt, s = {}) {
   for (const [e, t] of Object.entries(s))
     if (t !== void 0)
       if (["activity", "decision", "start", "end", "region", "edge"].includes(e))
-        Ft(t, e === "region" ? "region" : e === "edge" ? "edge" : "shape"), Object.assign(o[e], Zt(t));
+        Ht(t, e === "region" ? "region" : e === "edge" ? "edge" : "shape"), Object.assign(o[e], Zt(t));
       else if (e === "background" || e === "fontFamily") {
         if (typeof t != "string" || !t.trim() || t.length > 200)
           throw new Error(`${e} 必须为非空字符串`);
@@ -1105,6 +1105,7 @@ const Ge = {
   columnGap: 64,
   rowGap: 54,
   regionGap: 56,
+  regionHeaderAlign: "left",
   padding: 40,
   optimizeAlignment: !0,
   balanceRegions: !0,
@@ -1131,6 +1132,9 @@ function Oe(n = {}) {
         throw new Error(`${o} 必须是 ${t}–${l} 的整数`);
     } else if (["showTitle", "optimizeAlignment", "balanceRegions"].includes(o)) {
       if (typeof e != "boolean") throw new Error(`${o} 必须为布尔值`);
+    } else if (o === "regionHeaderAlign") {
+      if (e !== "left" && e !== "center" && e !== "right")
+        throw new Error("regionHeaderAlign 必须为 left / center / right");
     } else if (o === "edgeCrossing") {
       if (e !== "bridge" && e !== "plain")
         throw new Error("edgeCrossing 必须为 bridge / plain");
@@ -1164,7 +1168,7 @@ function De(n) {
   const s = /* @__PURE__ */ new Set(), i = /* @__PURE__ */ new Set(), o = /* @__PURE__ */ new Set(), e = /* @__PURE__ */ new Set();
   for (const t of n.regions ?? []) {
     if (Lt(t, "region"), mt(t.id, "region.id"), kt(t.label, "region.label"), kt(t.description, "region.description", !0), s.has(t.id)) throw new Error(`区域 ID 重复：${t.id}`);
-    s.add(t.id), t.style !== void 0 && Ft(t.style, "region");
+    s.add(t.id), t.style !== void 0 && Ht(t.style, "region");
   }
   for (const t of n.nodes) {
     if (Lt(t, "node"), mt(t.id, "node.id"), kt(t.label, "node.label"), i.has(t.id)) throw new Error(`节点 ID 重复：${t.id}`);
@@ -1180,7 +1184,7 @@ function De(n) {
       throw new Error("shape 仅用于 activity，支持 rectangle / ellipse");
     if (t.order !== void 0 && (typeof t.order != "number" || !Number.isFinite(t.order)))
       throw new Error("node.order 必须是有限数值");
-    t.style !== void 0 && Ft(t.style, "shape");
+    t.style !== void 0 && Ht(t.style, "shape");
   }
   for (const t of n.edges) {
     if (Lt(t, "edge"), mt(t.source, "edge.source"), mt(t.target, "edge.target"), kt(t.label, "edge.label", !0), !i.has(t.source) || !i.has(t.target))
@@ -1194,12 +1198,12 @@ function De(n) {
         throw new Error(`${l} 必须是 auto / top / right / bottom / left`);
     if (t.source === t.target && t.sourcePort && t.sourcePort !== "auto" && t.sourcePort === t.targetPort)
       throw new Error("自环连接需使用不同端口，或使用自动端口");
-    t.style !== void 0 && Ft(t.style, "edge");
+    t.style !== void 0 && Ht(t.style, "edge");
   }
 }
-const et = 12;
+const ot = 12;
 function Ze(n, s) {
-  return n.x > s.x - et && n.x < s.x + s.width + et && n.y > s.y - et && n.y < s.y + s.height + et;
+  return n.x > s.x - ot && n.x < s.x + s.width + ot && n.y > s.y - ot && n.y < s.y + s.height + ot;
 }
 function Ot(n, s, i, o = 0) {
   const e = i.x - o, t = i.x + i.width + o, l = i.y - o, r = i.y + i.height + o;
@@ -1273,9 +1277,9 @@ function te(n, s, i, o, e, t, l) {
     y: w,
     width: k,
     height: s[C].headerHeight
-  })), f = c.map(({ x: $, y: w, width: k, height: C }, T) => {
-    const A = T ? et + 14 : 0, P = T + 1 < c.length ? et + 14 : 0;
-    return { x: $ + A, y: w, width: k - A - P, height: C - 4 };
+  })), f = c.map(({ x: $, y: w, width: k, height: C }, P) => {
+    const F = P ? ot + 14 : 0, T = P + 1 < c.length ? ot + 14 : 0;
+    return { x: $ + F, y: w, width: k - F - T, height: C - 4 };
   }), h = [...n, ...f], u = /* @__PURE__ */ new Map();
   if (l)
     for (const { source: $, target: w } of i) {
@@ -1283,79 +1287,79 @@ function te(n, s, i, o, e, t, l) {
       k.push(w), u.set($, k);
     }
   const g = i.map(($) => {
-    const w = r.get($.source), k = r.get($.target), [C, T] = Ve(w, k, $, u);
-    return { edge: $, from: Jt(w, C), to: Jt(k, T) };
+    const w = r.get($.source), k = r.get($.target), [C, P] = Ve(w, k, $, u);
+    return { edge: $, from: Jt(w, C), to: Jt(k, P) };
   }), p = /* @__PURE__ */ new Set([12, o - 12]), x = /* @__PURE__ */ new Set([12, e - 12]);
   for (const { x: $ } of a.slice(1))
-    p.add($ - et), p.add($ + et);
+    p.add($ - ot), p.add($ + ot);
   for (const $ of h)
     p.add($.x - 18), p.add($.x + $.width + 18), p.add($.x + $.width / 2), x.add($.y - 18), x.add($.y + $.height + 18), x.add($.y + $.height / 2);
   for (const { from: $, to: w } of g)
     for (const k of [$.stem, w.stem])
       p.add(k.x), x.add(k.y);
-  const d = [...p].sort(($, w) => $ - w), y = [...x].sort(($, w) => $ - w), M = new Map(d.map(($, w) => [$, w])), z = new Map(y.map(($, w) => [$, w])), v = d.length, F = y.length, b = v * F, L = new Uint8Array(b);
-  for (let $ = 0; $ < F; $++)
+  const d = [...p].sort(($, w) => $ - w), y = [...x].sort(($, w) => $ - w), M = new Map(d.map(($, w) => [$, w])), z = new Map(y.map(($, w) => [$, w])), v = d.length, H = y.length, b = v * H, L = new Uint8Array(b);
+  for (let $ = 0; $ < H; $++)
     for (let w = 0; w < v; w++) {
       const k = { x: d[w], y: y[$] };
       h.some((C) => Ze(k, C)) && (L[$ * v + w] = 1);
     }
-  const B = /* @__PURE__ */ new Map(), Q = /* @__PURE__ */ new Map(), E = new Uint8Array(b);
+  const N = /* @__PURE__ */ new Map(), Q = /* @__PURE__ */ new Map(), E = new Uint8Array(b);
   function _($, w) {
-    const k = $.y === w.y, C = k ? $.y : $.x, T = k ? Math.min($.x, w.x) : Math.min($.y, w.y), A = k ? Math.max($.x, w.x) : Math.max($.y, w.y);
-    let P = 0;
+    const k = $.y === w.y, C = k ? $.y : $.x, P = k ? Math.min($.x, w.x) : Math.min($.y, w.y), F = k ? Math.max($.x, w.x) : Math.max($.y, w.y);
+    let T = 0;
     for (const R of a) {
-      const U = k ? R.y : R.x, O = U + (k ? R.height : R.width), H = Math.min(Math.abs(C - U), Math.abs(C - O)), Z = k ? R.x : R.y, X = Z + (k ? R.width : R.height), q = Math.min(A, X) - Math.max(T, Z);
+      const U = k ? R.y : R.x, O = U + (k ? R.height : R.width), A = Math.min(Math.abs(C - U), Math.abs(C - O)), Z = k ? R.x : R.y, X = Z + (k ? R.width : R.height), q = Math.min(F, X) - Math.max(P, Z);
       if (q <= 0) continue;
-      const it = R.y + s[0].headerHeight;
-      if (k && C > R.y - et && C < it + 8 || !k && T < it && H < et || !k && H < 8) return 1 / 0;
-      l && H < et && (P = Math.max(P, q * (1 - H / et)));
+      const et = R.y + s[0].headerHeight;
+      if (k && C > R.y - ot && C < et + 8 || !k && P < et && A < ot || !k && A < 8) return 1 / 0;
+      l && A < ot && (T = Math.max(T, q * (1 - A / ot)));
     }
-    return P;
+    return T;
   }
   const G = ($) => ({
     x: d[$ % v],
     y: y[Math.floor($ / v)]
   });
   function V($) {
-    if (B.has($)) return B.get($);
-    const w = $ % v, k = Math.floor($ / v), C = G($), T = [
+    if (N.has($)) return N.get($);
+    const w = $ % v, k = Math.floor($ / v), C = G($), P = [
       [w - 1, k, 1],
       [w + 1, k, 1],
       [w, k - 1, 2],
       [w, k + 1, 2]
-    ], A = [];
-    for (const [P, R, U] of T) {
-      if (P < 0 || R < 0 || P >= v || R >= F) continue;
-      const O = R * v + P, H = G(O);
-      L[O] || h.some((Z) => Ot(C, H, Z, et)) || A.push({
+    ], F = [];
+    for (const [T, R, U] of P) {
+      if (T < 0 || R < 0 || T >= v || R >= H) continue;
+      const O = R * v + T, A = G(O);
+      L[O] || h.some((Z) => Ot(C, A, Z, ot)) || F.push({
         index: O,
         direction: U,
-        border: _(C, H),
-        distance: Math.abs(C.x - H.x) + Math.abs(C.y - H.y),
+        border: _(C, A),
+        distance: Math.abs(C.x - A.x) + Math.abs(C.y - A.y),
         key: `${Math.min($, O)}:${Math.max($, O)}`
       });
     }
-    return B.set($, A), A;
+    return N.set($, F), F;
   }
   const I = [];
   for (const { edge: $, from: w, to: k } of g) {
-    const C = z.get(w.stem.y) * v + M.get(w.stem.x), T = z.get(k.stem.y) * v + M.get(k.stem.x), A = new Float64Array(b * 3).fill(1 / 0), P = new Int32Array(b * 3).fill(-1), R = new qe(), U = C * 3;
-    A[U] = 0, R.push({ state: U, score: 0 });
+    const C = z.get(w.stem.y) * v + M.get(w.stem.x), P = z.get(k.stem.y) * v + M.get(k.stem.x), F = new Float64Array(b * 3).fill(1 / 0), T = new Int32Array(b * 3).fill(-1), R = new qe(), U = C * 3;
+    F[U] = 0, R.push({ state: U, score: 0 });
     let O = -1;
     for (; ; ) {
-      const N = R.pop();
-      if (!N) break;
-      const J = Math.floor(N.state / 3), K = N.state % 3, rt = G(J), dt = Math.abs(rt.x - k.stem.x) + Math.abs(rt.y - k.stem.y);
-      if (!(N.score > A[N.state] + dt + 1e-3)) {
-        if (J === T) {
-          O = N.state;
+      const B = R.pop();
+      if (!B) break;
+      const J = Math.floor(B.state / 3), K = B.state % 3, rt = G(J), dt = Math.abs(rt.x - k.stem.x) + Math.abs(rt.y - k.stem.y);
+      if (!(B.score > F[B.state] + dt + 1e-3)) {
+        if (J === P) {
+          O = B.state;
           break;
         }
-        for (const ot of V(J)) {
-          const ft = ot.index * 3 + ot.direction, wt = A[N.state] + ot.distance + (K && K !== ot.direction ? 22 : 0) + (K === ot.direction && E[J] & 3 - K ? 60 : 0) + ot.border + (Q.get(ot.key) ?? 0) * (ot.distance * 0.7 + 14);
-          if (wt < A[ft]) {
-            A[ft] = wt, P[ft] = N.state;
-            const m = G(ot.index);
+        for (const nt of V(J)) {
+          const ft = nt.index * 3 + nt.direction, wt = F[B.state] + nt.distance + (K && K !== nt.direction ? 22 : 0) + (K === nt.direction && E[J] & 3 - K ? 60 : 0) + nt.border + (Q.get(nt.key) ?? 0) * (nt.distance * 0.7 + 14);
+          if (wt < F[ft]) {
+            F[ft] = wt, T[ft] = B.state;
+            const m = G(nt.index);
             R.push({
               state: ft,
               score: wt + Math.abs(m.x - k.stem.x) + Math.abs(m.y - k.stem.y)
@@ -1369,21 +1373,21 @@ function te(n, s, i, o, e, t, l) {
       throw new Error(
         `无法为 ${$.source} → ${$.target} 找到避障路径，请增大节点/区域间距或调整连接端口`
       );
-    const H = [];
+    const A = [];
     let Z = O, X = 0;
     for (; Z >= 0; ) {
-      const N = Math.floor(Z / 3), J = Z % 3;
-      l && J === X && (E[N] = E[N] | J), X = J, H.push(G(N));
-      const K = P[Z];
+      const B = Math.floor(Z / 3), J = Z % 3;
+      l && J === X && (E[B] = E[B] | J), X = J, A.push(G(B));
+      const K = T[Z];
       if (K >= 0) {
-        const rt = Math.floor(K / 3), dt = `${Math.min(N, rt)}:${Math.max(N, rt)}`;
+        const rt = Math.floor(K / 3), dt = `${Math.min(B, rt)}:${Math.max(B, rt)}`;
         Q.set(dt, (Q.get(dt) ?? 0) + 1);
       }
       Z = K;
     }
-    H.reverse();
-    const q = Ke([w.boundary, ...H, k.boundary]), it = Gt(t.edge, $.style);
-    I.push({ edge: $, points: q, style: it });
+    A.reverse();
+    const q = Ke([w.boundary, ...A, k.boundary]), et = Gt(t.edge, $.style);
+    I.push({ edge: $, points: q, style: et });
   }
   const W = [...n, ...c];
   for (const $ of I) {
@@ -1404,7 +1408,7 @@ function te(n, s, i, o, e, t, l) {
   }), I;
 }
 function to(n, s, i, o, e, t, l) {
-  const r = Math.max(...s.map((u) => nt(u, 12))) + 16, a = s.length * 17 + 8, c = n.points.slice(1).map((u, g) => {
+  const r = Math.max(...s.map((u) => it(u, 12))) + 16, a = s.length * 17 + 8, c = n.points.slice(1).map((u, g) => {
     const p = n.points[g];
     return { a: p, b: u, length: Math.abs(p.x - u.x) + Math.abs(p.y - u.y) };
   }).sort((u, g) => g.length - u.length);
@@ -1457,13 +1461,13 @@ function eo(n, s, i, o, e) {
   const t = e === "yunlong" ? Te[n.type] : void 0, l = n.type === "start" || n.type === "end", r = n.type === "decision", a = n.shape === "ellipse", c = t || r ? 2 : a ? 1.6 : 1, f = t ? It * 2 : l ? 22 : r || a ? 28 : 32, h = t?.height ?? (l ? 44 : r ? 90 : a ? 72 : 64), u = t ? (i - t.width) / 2 - It * 2 : i * (r ? 0.47 : a ? 0.68 : 0.8);
   let g = s.fontSize, p = lt(n.label, u, g);
   const x = () => Math.ceil(Math.max(h, p.length * g * 1.45 * c + f));
-  for (; g > 10 && (x() > o || t && p.some((M) => nt(M, g) > u)); )
+  for (; g > 10 && (x() > o || t && p.some((M) => it(M, g) > u)); )
     g = Math.max(10, g - 1), p = lt(n.label, u, g);
   const d = Math.max(1, Math.floor((o - f) / (g * 1.45 * c)));
   if (p.length > d) {
     p = p.slice(0, d);
     let M = p.at(-1);
-    for (; M && nt(M + "…", g) > u; )
+    for (; M && it(M + "…", g) > u; )
       M = Array.from(M).slice(0, -1).join("");
     p[p.length - 1] = M + "…";
   }
@@ -1544,7 +1548,7 @@ function le(n, s = Rt, i = {}, o = {}) {
     return {
       edge: m,
       height: j.length * 17.4 + 8,
-      width: Math.max(...j.map((Y) => nt(Y, 12))) + 16
+      width: Math.max(...j.map((Y) => it(Y, 12))) + 16
     };
   }), r = Math.max(0, ...l.map((m) => m.height)), a = Math.max(0, ...l.map((m) => m.width)), c = {
     ...t,
@@ -1566,7 +1570,7 @@ function le(n, s = Rt, i = {}, o = {}) {
     )
   );
   let v = 0;
-  const F = [], b = d.map((m) => {
+  const H = [], b = d.map((m) => {
     const j = oo(m.nodes, n.edges), Y = Math.max(1, Math.ceil(j.length / z)), st = [];
     for (let tt = 0; tt < Y; tt++) {
       const vt = j.slice(tt * z, (tt + 1) * z).map((Qt, ct) => ({
@@ -1575,12 +1579,12 @@ function le(n, s = Rt, i = {}, o = {}) {
         row: tt % 2 ? z - 1 - ct : ct,
         initialRow: tt % 2 ? z - 1 - ct : ct
       }));
-      st.push(vt), F.push(vt), v++;
+      st.push(vt), H.push(vt), v++;
     }
     return { ...m, count: Y, cells: st.flat() };
-  }), L = Math.max(1, ...F.flat().map((m) => m.row + 1));
-  c.optimizeAlignment && no(F, n.edges, L);
-  const B = new Map(
+  }), L = Math.max(1, ...H.flat().map((m) => m.row + 1));
+  c.optimizeAlignment && no(H, n.edges, L);
+  const N = new Map(
     n.nodes.map((m) => [
       m.id,
       eo(
@@ -1591,58 +1595,58 @@ function le(n, s = Rt, i = {}, o = {}) {
         s
       )
     ])
-  ), Q = (m) => B.get(m.id).height, E = Array(L).fill(64);
-  for (const m of F.flat())
+  ), Q = (m) => N.get(m.id).height, E = Array(L).fill(64);
+  for (const m of H.flat())
     E[m.row] = Math.max(E[m.row], Q(m.node));
   let _ = 0;
   const G = E.map((m, j) => {
     j && (_ += c.rowGap);
     const Y = _ + m / 2;
     return _ += m, Y;
-  }), V = p.length ? 26 : 0, I = (m) => m * c.nodeWidth + (m - 1) * c.columnGap + V * 2, W = b.length ? b.reduce((m, j) => m + I(j.count), 0) + (b.length - 1) * c.regionGap : c.nodeWidth, $ = W + c.padding * 2, w = n.title && c.showTitle ? lt(n.title, W, 18).length * 26 + 22 : 0, k = Math.max(48, r + 18), C = h ? Q(h) + k : 0, T = c.padding + w + C;
-  let A = c.padding;
-  const P = [], R = [], U = ae(s, e.fontSize);
+  }), V = p.length ? 26 : 0, I = (m) => m * c.nodeWidth + (m - 1) * c.columnGap + V * 2, W = b.length ? b.reduce((m, j) => m + I(j.count), 0) + (b.length - 1) * c.regionGap : c.nodeWidth, $ = W + c.padding * 2, w = n.title && c.showTitle ? lt(n.title, W, 18).length * 26 + 22 : 0, k = Math.max(48, r + 18), C = h ? Q(h) + k : 0, P = c.padding + w + C;
+  let F = c.padding;
+  const T = [], R = [], U = ae(s, e.fontSize);
   let O = p.length ? 44 : 0;
   for (const m of b)
     if (m.region) {
-      const j = I(m.count) - 44;
+      const j = I(m.count) - 52;
       O = Math.max(
         O,
         lt(m.region.label, j, U.titleSize).length * U.titleStep + (m.region.description ? lt(m.region.description, j, U.descriptionSize).length * U.descriptionStep : 0) + 28
       );
     }
-  const H = new Map(F.flat().map((m) => [m.node.id, m]));
+  const A = new Map(H.flat().map((m) => [m.node.id, m]));
   let Z = p.length ? 28 : 0, X = V;
   for (const { edge: m, height: j } of l) {
-    const Y = H.get(m.source), st = H.get(m.target);
+    const Y = A.get(m.source), st = A.get(m.target);
     if (!Y || !st || Y.row !== st.row) continue;
     const tt = j / 2 + 8, $t = G[Y.row];
     Z = Math.max(Z, tt - $t), X = Math.max(X, tt - (_ - $t));
   }
-  const q = O + Z, it = q + _ + X;
+  const q = O + Z, et = q + _ + X;
   for (const m of b) {
     const j = I(m.count);
-    R.push({ cells: m.cells, x: A + V }), m.region && P.push({
+    R.push({ cells: m.cells, x: F + V }), m.region && T.push({
       region: m.region,
-      x: A,
-      y: T,
+      x: F,
+      y: P,
       width: j,
-      height: it,
+      height: et,
       style: Gt(e.region, m.region.style),
-      titleLines: lt(m.region.label, j - 44, U.titleSize),
-      descriptionLines: m.region.description ? lt(m.region.description, j - 44, U.descriptionSize) : [],
+      titleLines: lt(m.region.label, j - 52, U.titleSize),
+      descriptionLines: m.region.description ? lt(m.region.description, j - 52, U.descriptionSize) : [],
       headerHeight: O,
       columns: m.count
-    }), A += j + c.regionGap;
+    }), F += j + c.regionGap;
   }
-  let N = P[0]?.x ?? 0;
-  P.forEach((m, j) => {
-    const Y = P[j + 1], st = m.x + m.width, tt = Y ? (st + Y.x) / 2 : st;
-    m.lane = { x: N, y: m.y, width: tt - N, height: m.height }, N = tt;
+  let B = T[0]?.x ?? 0;
+  T.forEach((m, j) => {
+    const Y = T[j + 1], st = m.x + m.width, tt = Y ? (st + Y.x) / 2 : st;
+    m.lane = { x: B, y: m.y, width: tt - B, height: m.height }, B = tt;
   });
-  const J = T + q, K = [];
+  const J = P + q, K = [];
   function rt(m, j, Y, st, tt) {
-    const { height: $t, style: vt, lines: Qt, symbol: ct } = B.get(m.id), Bt = {
+    const { height: $t, style: vt, lines: Qt, symbol: ct } = N.get(m.id), Bt = {
       node: m,
       x: j,
       y: Y,
@@ -1670,14 +1674,14 @@ function le(n, s = Rt, i = {}, o = {}) {
         Y.column
       );
   }
-  const dt = b.length ? T + it : c.padding + w + C, ot = c.terminalPlacement === "left" ? c.padding + V : ($ - c.nodeWidth) / 2;
-  h && rt(h, ot, c.padding + w, -1, -1), u && rt(u, ot, dt + k, L, -1);
+  const dt = b.length ? P + et : c.padding + w + C, nt = c.terminalPlacement === "left" ? c.padding + V : ($ - c.nodeWidth) / 2;
+  h && rt(h, nt, c.padding + w, -1, -1), u && rt(u, nt, dt + k, L, -1);
   const ft = Math.max(
     180,
     dt + (u ? k + Q(u) : 0) + c.padding
   ), wt = Je(
     K,
-    P,
+    T,
     n.edges,
     $,
     ft,
@@ -1687,7 +1691,7 @@ function le(n, s = Rt, i = {}, o = {}) {
     width: $,
     height: ft,
     nodes: K,
-    regions: P,
+    regions: T,
     edges: wt,
     theme: e,
     options: c
@@ -1707,8 +1711,8 @@ function io(n, s) {
     const b = a / 2 - Math.max(4, i.lineWidth / 2 + 2);
     y = `<circle cx="${f}" cy="${h}" r="${a / 2}" fill="#ffffff" ${x}/><circle cx="${f}" cy="${h}" r="${b}" fill="${S(p)}"/>`;
   } else o.shape === "ellipse" ? y = `<ellipse cx="${f}" cy="${h}" rx="${a / 2}" ry="${c / 2}" ${d}/>` : y = `<rect x="${l}" y="${r}" width="${a}" height="${c}" rx="${g ? c / 2 : i.radius}" ${d}/>`;
-  const M = i.fontSize * 1.45, z = t ? l + a + It : f, v = t ? h - It - e.length * M + i.fontSize : h - (e.length - 1) * i.fontSize * 0.725 + i.fontSize * 0.35, F = `<text x="${z}" y="${v}" text-anchor="${t ? "start" : "middle"}" fill="${S(i.textColor)}" font-family="${S(i.fontFamily)}" font-size="${i.fontSize}" font-weight="${i.fontWeight}">${St(e, z, M)}</text>`;
-  return `<g data-node-id="${S(o.id)}" data-node-type="${o.type}"><title>${S(o.label)}</title>${y}${F}</g>`;
+  const M = i.fontSize * 1.45, z = t ? l + a + It : f, v = t ? h - It - e.length * M + i.fontSize : h - (e.length - 1) * i.fontSize * 0.725 + i.fontSize * 0.35, H = `<text x="${z}" y="${v}" text-anchor="${t ? "start" : "middle"}" fill="${S(i.textColor)}" font-family="${S(i.fontFamily)}" font-size="${i.fontSize}" font-weight="${i.fontWeight}">${St(e, z, M)}</text>`;
+  return `<g data-node-id="${S(o.id)}" data-node-type="${o.type}"><title>${S(o.label)}</title>${y}${H}</g>`;
 }
 function ro(n, s, i) {
   const { points: o, style: e } = n, t = S(e.stroke);
@@ -1730,36 +1734,36 @@ function so(n, s, i, o, e, t) {
 }
 function ao(n, s = Rt, i = {}, o = {}, e = "uis-flow") {
   const t = le(n, s, i, o), l = s === "yunlong", r = e.replace(/[^A-Za-z0-9_-]/g, "") || "uis-flow", a = l ? Ie(i, r) : void 0, c = n.title ?? "流程图", f = l ? 400 : 600, h = ae(s, t.theme.fontSize), u = [], g = t.regions.map((W, $) => {
-    const { x: w, y: k, width: C, height: T } = W.lane ?? W, A = w + C / 2, P = W.titleLines.length * h.titleStep, R = P + W.descriptionLines.length * h.descriptionStep, U = k + (W.headerHeight - R) / 2, O = U + h.titleStep / 2 + h.titleSize * 0.35, H = U + P + h.descriptionStep / 2 + h.descriptionSize * 0.35, Z = `<rect x="${w}" y="${k}" width="${C}" height="${W.headerHeight}" fill="${S(W.style.fill)}"/>`;
-    $ && u.push(`<path d="M${w} ${k}v${T}" stroke="${S(W.style.stroke)}"/>`);
-    const X = `<text data-region-field="label" x="${A}" y="${O}" font-size="${h.titleSize}" font-weight="${f}" fill="${S(W.style.titleColor)}">${St(W.titleLines, A, h.titleStep)}</text>`, q = W.descriptionLines.length ? `<text data-region-field="description" x="${A}" y="${H}" font-size="${h.descriptionSize}" fill="${S(W.style.textColor)}">${St(W.descriptionLines, A, h.descriptionStep)}</text>` : "";
-    return `<g data-region-id="${S(W.region.id)}" text-anchor="middle">${Z}${X}${q}</g>`;
+    const { x: w, y: k, width: C, height: P } = W.lane ?? W, F = t.options.regionHeaderAlign ?? "left", T = F === "center" ? w + C / 2 : F === "right" ? w + C - 26 : w + 26, R = F === "center" ? "middle" : F === "right" ? "end" : "start", U = W.titleLines.length * h.titleStep, O = U + W.descriptionLines.length * h.descriptionStep, A = k + (W.headerHeight - O) / 2, Z = A + h.titleStep / 2 + h.titleSize * 0.35, X = A + U + h.descriptionStep / 2 + h.descriptionSize * 0.35, q = `<rect x="${w}" y="${k}" width="${C}" height="${W.headerHeight}" fill="${S(W.style.fill)}"/>`;
+    $ && u.push(`<path d="M${w} ${k}v${P}" stroke="${S(W.style.stroke)}"/>`);
+    const et = `<text data-region-field="label" x="${T}" y="${Z}" font-size="${h.titleSize}" font-weight="${f}" fill="${S(W.style.titleColor)}">${St(W.titleLines, T, h.titleStep)}</text>`, B = W.descriptionLines.length ? `<text data-region-field="description" x="${T}" y="${X}" font-size="${h.descriptionSize}" fill="${S(W.style.textColor)}">${St(W.descriptionLines, T, h.descriptionStep)}</text>` : "";
+    return `<g data-region-id="${S(W.region.id)}" text-anchor="${R}">${q}${et}${B}</g>`;
   }).join("");
   let p = "";
   const x = t.regions[0], d = t.regions.at(-1);
   if (x && d) {
-    const { x: W, y: $, height: w } = x.lane ?? x, k = d.lane ?? d, C = k.x + k.width - W, T = S(x.style.stroke);
-    p = `<g data-swimlane-pool="true">${g}<g fill="none" stroke="${T}" stroke-width="1"><rect x="${W}" y="${$}" width="${C}" height="${w}"/><path d="M${W} ${$ + x.headerHeight}h${C}"/>${u.join("")}</g></g>`;
+    const { x: W, y: $, height: w } = x.lane ?? x, k = d.lane ?? d, C = k.x + k.width - W, P = S(x.style.stroke);
+    p = `<g data-swimlane-pool="true">${g}<g fill="none" stroke="${P}" stroke-width="1"><rect x="${W}" y="${$}" width="${C}" height="${w}"/><path d="M${W} ${$ + x.headerHeight}h${C}"/>${u.join("")}</g></g>`;
   }
-  const y = [], M = t.edges.map((W) => ro(W, l, y)), z = Ae(t, y), v = [], F = `x="0" y="0" width="${t.width}" height="${t.height}"`, b = t.edges.map((W, $) => {
+  const y = [], M = t.edges.map((W) => ro(W, l, y)), z = Fe(t, y), v = [], H = `x="0" y="0" width="${t.width}" height="${t.height}"`, b = t.edges.map((W, $) => {
     const w = z[$];
     let k = "";
     if (w.masks.length) {
-      const C = `${r}-crossing-${$}`, T = w.masks.map(
-        ({ data: A, width: P }) => `<path d="${A}" fill="none" stroke="black" stroke-width="${P}"/>`
+      const C = `${r}-crossing-${$}`, P = w.masks.map(
+        ({ data: F, width: T }) => `<path d="${F}" fill="none" stroke="black" stroke-width="${T}"/>`
       ).join("");
       v.push(
-        `<mask id="${C}" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" ${F}><rect ${F} fill="white"/>${T}</mask>`
+        `<mask id="${C}" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" ${H}><rect ${H} fill="white"/>${P}</mask>`
       ), k = ` mask="url(#${C})"`;
     }
     return so(W, $, l, w.data, k, M[$]);
-  }).join(""), L = v.length ? `<defs>${v.join("")}</defs>` : "", B = t.nodes.map((W) => io(W, a)).join(""), Q = t.edges.map((W, $) => {
+  }).join(""), L = v.length ? `<defs>${v.join("")}</defs>` : "", N = t.nodes.map((W) => io(W, a)).join(""), Q = t.edges.map((W, $) => {
     const { label: w } = W;
     if (!w) return "";
-    const k = w.x + w.width / 2, C = l ? "" : ` stroke="${S(t.theme.region.stroke)}" stroke-width=".7"`, T = `<rect x="${w.x}" y="${w.y}" width="${w.width}" height="${w.height}" rx="${l ? 4 : 5}" fill="${S(t.theme.background)}"${C}/>`, A = `<text x="${k}" y="${w.y + 16}" font-size="12" text-anchor="middle" fill="${S(W.style.textColor)}">${St(w.lines, k, 17)}</text>`;
-    return `<g data-edge-label="${S(W.edge.label)}" data-edge-index="${$}">${T}${A}</g>`;
+    const k = w.x + w.width / 2, C = l ? "" : ` stroke="${S(t.theme.region.stroke)}" stroke-width=".7"`, P = `<rect x="${w.x}" y="${w.y}" width="${w.width}" height="${w.height}" rx="${l ? 4 : 5}" fill="${S(t.theme.background)}"${C}/>`, F = `<text x="${k}" y="${w.y + 16}" font-size="12" text-anchor="middle" fill="${S(W.style.textColor)}">${St(w.lines, k, 17)}</text>`;
+    return `<g data-edge-label="${S(W.edge.label)}" data-edge-index="${$}">${P}${F}</g>`;
   }).join(""), E = t.options.padding, _ = n.title && t.options.showTitle ? `<text data-flow-title="true" x="${E}" y="${E + 18}" font-size="18" font-weight="${f}" fill="${S(t.theme.region.titleColor)}">${St(lt(n.title, t.width - E * 2, 18), E, 26)}</text>` : "", G = l ? ` font-size="${t.theme.fontSize}" font-weight="400"` : "", V = `<rect data-background="true" width="${t.width}" height="${t.height}" fill="${S(t.theme.background)}"/>`, I = n.nodes.length ? "" : `<text x="${t.width / 2}" y="${t.height / 2}" text-anchor="middle" fill="${S(t.theme.region.textColor)}">暂无节点，请添加活动或判断</text>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${t.width}" height="${t.height}" viewBox="0 0 ${t.width} ${t.height}" role="img" aria-label="${S(c)}" style="display:block;max-width:100%;height:auto" font-family="${S(t.theme.fontFamily)}"${G}><title>${S(c)} — 流程图</title>${a?.defs ?? ""}${L}${V}${_}${p}${b}${B}${Q}${I}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${t.width}" height="${t.height}" viewBox="0 0 ${t.width} ${t.height}" role="img" aria-label="${S(c)}" style="display:block;max-width:100%;height:auto" font-family="${S(t.theme.fontFamily)}"${G}><title>${S(c)} — 流程图</title>${a?.defs ?? ""}${L}${V}${_}${p}${b}${N}${Q}${I}</svg>`;
 }
 function lo(n, s) {
   const i = n.closest("[data-node-id],[data-region-field],[data-edge-index],[data-flow-title]");
@@ -1835,15 +1839,15 @@ const co = ["data-editable"], fo = {
         return { svg: "", error: d instanceof Error ? d : new Error(String(d)) };
       }
     });
-    At(
+    Ft(
       () => l.value.error,
       (d) => {
         d && e("error", d);
       },
       { immediate: !0 }
     );
-    const r = Ht(null), a = Ht(""), c = ee();
-    At(
+    const r = At(null), a = At(""), c = ee();
+    Ft(
       [() => o.editable, () => o.data, () => l.value.svg],
       () => {
         c.value = void 0;
@@ -1853,8 +1857,8 @@ const co = ["data-editable"], fo = {
       if (!o.editable || !(d.target instanceof Element) || !(d.currentTarget instanceof HTMLElement)) return;
       const y = lo(d.target, o.data);
       if (!y) return;
-      const M = d.currentTarget.getBoundingClientRect(), z = y.element.getBoundingClientRect(), v = y.element.hasAttribute("data-edge-source"), F = (v ? d.clientX : z.left + z.width / 2) - M.left, b = (v ? d.clientY : z.top + z.height / 2) - M.top, L = Math.min(240, Math.max(0, M.width - 8)), B = Math.max(4, Math.min(F - L / 2, M.width - L - 4)), Q = Math.max(2, Math.min(b - 26, M.height - 54));
-      a.value = y.text, c.value = { label: y.label, text: y.text, apply: y.apply, left: B, top: Q, width: L }, await ue(), r.value?.focus({ preventScroll: !0 }), r.value?.select();
+      const M = d.currentTarget.getBoundingClientRect(), z = y.element.getBoundingClientRect(), v = y.element.hasAttribute("data-edge-source"), H = (v ? d.clientX : z.left + z.width / 2) - M.left, b = (v ? d.clientY : z.top + z.height / 2) - M.top, L = Math.min(240, Math.max(0, M.width - 8)), N = Math.max(4, Math.min(H - L / 2, M.width - L - 4)), Q = Math.max(2, Math.min(b - 26, M.height - 54));
+      a.value = y.text, c.value = { label: y.label, text: y.text, apply: y.apply, left: N, top: Q, width: L }, await ue(), r.value?.focus({ preventScroll: !0 }), r.value?.select();
     }
     function h() {
       const d = c.value;
@@ -1917,12 +1921,12 @@ const co = ["data-editable"], fo = {
   }
 }), po = {
   install(n) {
-    n.component("FishboneDiagram", Fe), n.component("FlowchartDiagram", go);
+    n.component("FishboneDiagram", He), n.component("FlowchartDiagram", go);
   }
 };
 export {
   Nt as FLOWCHART_LIMITS,
-  Fe as FishboneDiagram,
+  He as FishboneDiagram,
   go as FlowchartDiagram,
   pt as TREE_LIMITS,
   $e as countNodes,

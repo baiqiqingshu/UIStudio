@@ -1,6 +1,6 @@
 # @ui-studio/vue-diagrams
 
-Frontend Library Studio 的 Vue 3 图表库。鱼骨图提供十套预设和 PNG / JPEG / WebP / SVG 导出。安装 `ui-studio-vue-diagrams-1.5.0.tgz` 后按下例使用。
+Frontend Library Studio 的 Vue 3 图表库。鱼骨图提供十套预设和 PNG / JPEG / WebP / SVG 导出。安装 `ui-studio-vue-diagrams-1.5.1.tgz` 后按下例使用。
 
 同时提供 `FlowchartDiagram`，支持活动 / 判断、区域分组、正交箭头连线、按连接优化的自动布局与多列分拆。输入格式为 `{ version: 1, nodes, regions?, edges }`。完整数据接口文档见仓库 `docs/flowchart-data.md`，包内 `schema/flowchart.schema.json` 提供 JSON Schema，可通过 `@ui-studio/vue-diagrams/schema` 访问。
 
@@ -45,6 +45,8 @@ const flowData = ref<FlowchartData>({
 流程图 Ref 同样提供 getSvg / exportImage / download；支持 `renderFlowchartSvg` 和 `layoutFlowchart` 纯函数及 Vue SSR。全局安装会注册两种组件。
 
 流程图 `options` 可设置 `showTitle`（默认 false）、`maxNodeWidth`（默认 360）、`maxNodeHeight`（默认 320）、`regionGap`（默认 56）。图形尺寸超过上限时，文字先缩小再省略；全文保留在节点提示中。无背景使用 `theme.background: 'transparent'`。
+
+`options.regionHeaderAlign` 控制泳道名称和说明的水平对齐：`'left'`（默认）、`'center'` 或 `'right'`。离线示例中可在「泳道样式 → 表头对齐」调整。起止节点位置由 `options.terminalPlacement` 单独控制。
 
 ```vue
 <script setup>

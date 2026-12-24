@@ -1,6 +1,6 @@
 {
   "name": "@ui-studio/vue-diagrams",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "type": "module",
   "description": "Vue 3 fishbone and automatic region flowchart diagrams with customizable styles and image export",
   "license": "MIT",

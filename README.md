@@ -50,6 +50,7 @@ npm run test:e2e     # 自动启动 ../demo 并执行浏览器检查
 - **流程图工作台**：活动（方形 / 椭圆）、菱形判断、带标注的区域、箭头折线与分支回流；结构编辑和 JSON 编辑均可用。
 - 点击图中的节点、标题、区域文字或连线标注开始编辑。回车或失焦提交，Shift + 回车换行，Esc 取消。校验失败时保留原图；图内标题默认隐藏，仍可从外部修改。
 - 区域横排、区域内竖排、密集区域分列、连接关系优化行对齐；默认开始置顶、结束置底，纵向对齐。
+- `options.regionHeaderAlign` 控制泳道名称和说明的水平对齐：`'left'`（默认）、`'center'` 或 `'right'`，不影响起止节点位置。离线示例中可在「泳道样式 → 表头对齐」调整。
 - 流程图可配置每列节点上限、布局策略，按图形类型调整颜色、文字字体、字号及字重。独立自动保存，不覆盖鱼骨图数据。
 - 流程图标题默认隐藏，支持标题开关、图形最大宽高和区域间距设置；可选择无背景并导出透明图片。
 - 两种工作台均支持粘贴色值、系统调色盘和 30 种精选颜色；鱼头支持浅色细描边的弧面、开口、高身三角与细长轮廓，并提供可点击预览。
@@ -75,7 +76,7 @@ npm run test:e2e     # 自动启动 ../demo 并执行浏览器检查
 在 `library/` 下构建库后运行 `npm run pack:lib`，从仓库根目录的 `dist/` 取安装包。也可直接使用发布附件。将安装包放到使用方的项目根目录后运行：
 
 ```sh
-npm install ./ui-studio-vue-diagrams-1.5.0.tgz
+npm install ./ui-studio-vue-diagrams-1.5.1.tgz
 ```
 
 需要 Vue `^3.5.0`。包内有 ESM、CommonJS、TypeScript 声明及浏览器全局脚本。Vue 是 peer dependency，库本身不打包 Vue，无需额外引入 CSS。原生页面先引入 Vue 3 完整全局版，再加载 `dist/vue-diagrams/vue-diagrams.global.js`，导出位于 `window.UIStudioVueDiagrams`。推荐写法是 Vue 单文件组件：

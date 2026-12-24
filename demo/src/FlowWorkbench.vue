@@ -1153,6 +1153,18 @@ defineExpose({
               </button>
             </div>
             <div class="custom-fields">
+              <label v-if="styleTarget === 'region'">
+                表头对齐
+                <select
+                  aria-label="流程图表头对齐"
+                  :value="currentOptions.regionHeaderAlign"
+                  @change="setOption('regionHeaderAlign', ($event.target as HTMLSelectElement).value)"
+                >
+                  <option value="left">靠左</option>
+                  <option value="center">居中</option>
+                  <option value="right">靠右</option>
+                </select>
+              </label>
               <ColorInput
                 v-for="field in colorFields"
                 :key="`${styleTarget}-${field.key}`"

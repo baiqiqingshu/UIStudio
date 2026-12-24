@@ -110,7 +110,9 @@ export function renderFlowchartSvg(
   const columns = layout.regions
     .map((region, index) => {
       const { x, y, width, height } = region.lane ?? region
-      const cx = x + width / 2
+      const align = layout.options.regionHeaderAlign ?? 'left'
+      const cx = align === 'center' ? x + width / 2 : align === 'right' ? x + width - 26 : x + 26
+      const anchor = align === 'center' ? 'middle' : align === 'right' ? 'end' : 'start'
       const titleHeight = region.titleLines.length * header.titleStep
       const textHeight = titleHeight + region.descriptionLines.length * header.descriptionStep
       const top = y + (region.headerHeight - textHeight) / 2
@@ -124,7 +126,7 @@ export function renderFlowchartSvg(
       const description = region.descriptionLines.length
         ? `<text data-region-field="description" x="${cx}" y="${descriptionY}" font-size="${header.descriptionSize}" fill="${escapeXml(region.style.textColor)}">${spans(region.descriptionLines, cx, header.descriptionStep)}</text>`
         : ''
-      return `<g data-region-id="${escapeXml(region.region.id)}" text-anchor="middle">${box}${label}${description}</g>`
+      return `<g data-region-id="${escapeXml(region.region.id)}" text-anchor="${anchor}">${box}${label}${description}</g>`
     })
     .join('')
   let regions = ''

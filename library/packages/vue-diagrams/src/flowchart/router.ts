@@ -181,8 +181,8 @@ function route(
     width,
     height: regions[i]!.headerHeight
   }))
-  // Only allow narrow vertical channels beside shared borders. With the minimum
-  // gap, centered text has at least 22 + 48 / 4 = 34px of inner side padding.
+  // Only allow narrow vertical channels beside shared borders. Header text
+  // reserves at least 26px on each side regardless of alignment.
   const headerBlocks = headers.map(({ x, y, width, height }, i) => {
     const left = i ? CLEARANCE + 14 : 0
     const right = i + 1 < headers.length ? CLEARANCE + 14 : 0

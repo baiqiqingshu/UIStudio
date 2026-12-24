@@ -450,6 +450,17 @@ function download(format: 'svg' | 'png') {
 
         <details>
           <summary>泳道样式</summary>
+          <label class="select-row">
+            表头对齐
+            <select
+              :value="layout.regionHeaderAlign"
+              @change="options.regionHeaderAlign = read($event) as FlowchartLayoutOptions['regionHeaderAlign']"
+            >
+              <option value="left">靠左</option>
+              <option value="center">居中</option>
+              <option value="right">靠右</option>
+            </select>
+          </label>
           <div class="pair">
             <label v-for="(name, key) in regionColors" :key="key" class="row">
               {{ name }}

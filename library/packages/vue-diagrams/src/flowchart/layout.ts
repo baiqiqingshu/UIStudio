@@ -286,7 +286,7 @@ export function layoutFlowchart(
   let headerHeight = regions.length ? 44 : 0
   for (const group of preparedGroups)
     if (group.region) {
-      const textLimit = groupWidth(group.count) - 44
+      const textLimit = groupWidth(group.count) - 52
       headerHeight = Math.max(
         headerHeight,
         wrapLabel(group.region.label, textLimit, header.titleSize).length * header.titleStep +
@@ -323,9 +323,9 @@ export function layoutFlowchart(
         width,
         height: regionHeight,
         style: mergeStyle(theme.region, group.region.style),
-        titleLines: wrapLabel(group.region.label, width - 44, header.titleSize),
+        titleLines: wrapLabel(group.region.label, width - 52, header.titleSize),
         descriptionLines: group.region.description
-          ? wrapLabel(group.region.description, width - 44, header.descriptionSize)
+          ? wrapLabel(group.region.description, width - 52, header.descriptionSize)
           : [],
         headerHeight,
         columns: group.count

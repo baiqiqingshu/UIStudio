@@ -192,6 +192,7 @@ export const defaultFlowchartOptions: FlowchartLayoutOptions = {
   columnGap: 64,
   rowGap: 54,
   regionGap: 56,
+  regionHeaderAlign: 'left',
   padding: 40,
   optimizeAlignment: true,
   balanceRegions: true,
@@ -227,6 +228,9 @@ export function resolveFlowchartOptions(
         throw new Error(`${key} 必须是 ${min}–${max} 的整数`)
     } else if (['showTitle', 'optimizeAlignment', 'balanceRegions'].includes(key)) {
       if (typeof value !== 'boolean') throw new Error(`${key} 必须为布尔值`)
+    } else if (key === 'regionHeaderAlign') {
+      if (value !== 'left' && value !== 'center' && value !== 'right')
+        throw new Error('regionHeaderAlign 必须为 left / center / right')
     } else if (key === 'edgeCrossing') {
       if (value !== 'bridge' && value !== 'plain')
         throw new Error('edgeCrossing 必须为 bridge / plain')
