@@ -1,6 +1,6 @@
 # @ui-studio/vue-diagrams
 
-Frontend Library Studio 的 Vue 3 图表库。鱼骨图提供十套预设和 PNG / JPEG / WebP / SVG 导出。安装 `ui-studio-vue-diagrams-1.5.2.tgz` 后按下例使用。
+Frontend Library Studio 的 Vue 3 图表库。鱼骨图提供十套预设和 PNG / JPEG / WebP / SVG 导出。安装 `ui-studio-vue-diagrams-1.5.3.tgz` 后按下例使用。
 
 同时提供 `FlowchartDiagram`，支持活动 / 判断、区域分组、正交箭头连线、按连接优化的自动布局与多列分拆。输入格式为 `{ version: 1, nodes, regions?, edges }`。完整数据接口文档见仓库 `docs/flowchart-data.md`，包内 `schema/flowchart.schema.json` 提供 JSON Schema，可通过 `@ui-studio/vue-diagrams/schema` 访问。
 
@@ -84,6 +84,8 @@ Vue `^3.5.0`，无需引入 CSS。支持 ESM、CommonJS、类型声明和浏览�
 
 默认拖拽移动、滚轮或双指缩放，双击复位。`:interactive="false"` 关闭交互。鱼骨图 Ref 可调用 `zoomTo(1.25)`、`resetView()`，监听 `view-change` 接收 `{ x, y, scale }`。视图变化不影响整图导出。
 
+点击鱼头、原因分类或原因节点（标签、卡片、骨刺与连接线）触发 `node-click`，也可使用 `nodeClick` 回调 prop。返回 `FishboneNodeInfo`：`{ node, id?, label, path, role: 'head' | 'category' | 'cause', depth, parent, category }`，其中 `path` 是从根节点开始的索引路径，如 `[0, 2]`。拖动超过 5 像素不会触发点击，节点悬停时显示手型光标。
+
 `theme` 可独立覆盖六项 SVG 造型：
 
 - `headStyle`: `fish` / `slim` / `shark` / `roundfish` / `carp` / `sunfish` / `triangle` / `rounded` / `label`
@@ -101,7 +103,7 @@ Ref：`getSvg(): string`、`exportImage(options): Promise<Blob>`、`download(opt
 
 导出选项：`format: 'png' | 'jpeg' | 'webp' | 'svg'`（默认 png）、`scale: 0.1–4`（默认 2）、`quality: 0–1`（默认 0.92）、`filename`、`background`。
 
-事件：`error(Error)`、`exported(Blob)`（调用 exportImage 成功后）。
+事件：`error(Error)`、`exported(Blob)`（调用 exportImage 成功后）、`node-click(FishboneNodeInfo)`。
 
 也提供不依赖 DOM 的 `renderFishboneSvg(data, preset?, theme?)` 纯渲染函数，用于服务端；浏览器可用 `exportSvgImage` / `downloadSvgImage` 对生成的 SVG 做导出。
 

@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { renderFishboneSvg } from './svg'
 import { exportSvgImage, downloadSvgImage } from './export'
 import { fishboneThemes } from './themes'
 import { useFishboneView } from './useFishboneView'
 import type {
   FishboneNode,
+  FishboneNodeInfo,
+  FishboneNodeRole,
   FishbonePreset,
   FishboneTheme,
   ExportOptions,
@@ -19,6 +21,7 @@ const props = withDefaults(
     preset?: FishbonePreset
     theme?: Partial<FishboneTheme>
     interactive?: boolean
+    nodeClick?: (info: FishboneNodeInfo) => void
   }>(),
   { preset: 'ocean', theme: () => ({}), interactive: true }
 )
@@ -26,6 +29,7 @@ const emit = defineEmits<{
   error: [error: Error]
   exported: [blob: Blob]
   'view-change': [view: FishboneView]
+  'node-click': [info: FishboneNodeInfo]
 }>()
 const result = computed(() => {
   try {
@@ -48,6 +52,74 @@ const enabled = computed(() => props.interactive && !result.value.error)
 const { viewport, view, dragging, resetView, zoomTo } = useFishboneView(enabled, (next) =>
   emit('view-change', next)
 )
+
+const hovering = ref(false)
+let press: { x: number; y: number; element: Element | null; moved: boolean } | null = null
+
+function nodeElement(target: EventTarget | null) {
+  return target instanceof Element ? target.closest('[data-node-path]') : null
+}
+
+function resolveNode(element: Element): FishboneNodeInfo | null {
+  const raw = element.getAttribute('data-node-path') ?? ''
+  const path = raw ? raw.split('.').map(Number) : []
+  if (path.some((index) => !Number.isInteger(index) || index < 0)) return null
+  let node: FishboneNode | undefined = props.data
+  let parent: FishboneNode | null = null
+  for (const index of path) {
+    parent = node ?? null
+    node = node?.children?.[index]
+    if (!node) return null
+  }
+  const role: FishboneNodeRole =
+    path.length === 0 ? 'head' : path.length === 1 ? 'category' : 'cause'
+  return {
+    node,
+    id: node.id,
+    label: node.label,
+    path,
+    role,
+    depth: path.length,
+    parent,
+    category: path.length ? (props.data.children?.[path[0]!] ?? null) : null
+  }
+}
+
+function onPointerDown(event: PointerEvent) {
+  if (event.button !== 0) return
+  press = {
+    x: event.clientX,
+    y: event.clientY,
+    element: nodeElement(event.target),
+    moved: false
+  }
+}
+
+function onPointerMove(event: PointerEvent) {
+  if (press && !press.moved && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 5)
+    press.moved = true
+  hovering.value = !dragging.value && !press && !!nodeElement(event.target)
+}
+
+function onPointerUp() {
+  const current = press
+  press = null
+  if (!current || current.moved || !current.element) return
+  const info = resolveNode(current.element)
+  if (!info) return
+  emit('node-click', info)
+  props.nodeClick?.(info)
+}
+
+function onPointerCancel() {
+  press = null
+  hovering.value = false
+}
+
+function onPointerLeave() {
+  press = null
+  hovering.value = false
+}
 
 function getSvg() {
   if (result.value.error) throw result.value.error
@@ -83,12 +155,19 @@ defineExpose<FishboneHandle>({ getSvg, exportImage, download, resetView, zoomTo 
       enabled && viewport
         ? {
             backgroundColor: result.background,
-            cursor: dragging ? 'grabbing' : 'grab',
+            cursor: dragging ? 'grabbing' : hovering ? 'pointer' : 'grab',
             touchAction: 'none',
             userSelect: 'none'
           }
-        : undefined
+        : hovering
+          ? { cursor: 'pointer' }
+          : undefined
     "
+    @pointerdown="onPointerDown"
+    @pointermove="onPointerMove"
+    @pointerup="onPointerUp"
+    @pointercancel="onPointerCancel"
+    @pointerleave="onPointerLeave"
   >
     <div v-if="result.error" role="alert" style="padding: 24px; color: #b42318">
       {{ result.error.message }}

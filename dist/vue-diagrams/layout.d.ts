@@ -1,4 +1,8 @@
 import { FishboneNode, FishboneTheme, FishbonePreset, ResolvedFishboneTheme } from './types';
+export interface DiagramNodeRef {
+    path: number[];
+    role: 'head' | 'category' | 'cause';
+}
 export interface DiagramLine {
     kind: 'spine' | 'bone' | 'cause' | 'connector';
     x1: number;
@@ -8,6 +12,7 @@ export interface DiagramLine {
     color: string;
     width: number;
     opacity?: number;
+    node?: DiagramNodeRef;
 }
 export interface DiagramLabel {
     x: number;
@@ -17,6 +22,7 @@ export interface DiagramLabel {
     size: number;
     weight: number;
     anchor: 'start' | 'middle';
+    node?: DiagramNodeRef;
 }
 export interface DiagramBox {
     kind: 'head' | 'category' | 'cause';
@@ -28,6 +34,7 @@ export interface DiagramBox {
     fill: string;
     stroke: string;
     radius: number;
+    node?: DiagramNodeRef;
 }
 export interface DiagramLayout {
     width: number;

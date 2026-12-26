@@ -1,8 +1,10 @@
-import type { DiagramBox, DiagramLayout, DiagramLine } from './layout'
+import type { DiagramBox, DiagramLayout, DiagramLine, DiagramNodeRef } from './layout'
 import { bonePoint } from './appearance'
 import { escapeXml as xml } from './xml'
 
 // All geometry is local, standalone SVG: no CSS, external assets, filters or shared IDs.
+const nodeAttrs = (node?: DiagramNodeRef) =>
+  node ? ` data-node-path="${node.path.join('.')}" data-node-role="${node.role}"` : ''
 const path = (d: string, attributes = '') => `<path d="${d}" ${attributes}/>`
 const circle = (x: number, y: number, radius: number, attributes = '') =>
   `<circle cx="${x}" cy="${y}" r="${radius}" ${attributes}/>`
@@ -63,7 +65,7 @@ function paintHead(box: DiagramBox, layout: DiagramLayout): string {
     shape =
       path(silhouette, `data-feature="silhouette"${notch ? ' data-mouth="notch"' : ''}`) + details
   }
-  return `<g ${group}>${shape}</g>`
+  return `<g ${group}${nodeAttrs(box.node)}>${shape}</g>`
 }
 
 function paintTail(spine: DiagramLine, layout: DiagramLayout): string {
@@ -168,7 +170,7 @@ function paintBone(line: DiagramLine, layout: DiagramLayout): string {
       Math.max(3, width * 1.7),
       `fill="${xml(theme.background)}" stroke-width="${width * 0.8}"`
     )
-  return `<g data-part="bone" data-style="${theme.boneStyle}" stroke="${xml(line.color)}" stroke-linecap="round" stroke-linejoin="round">${shape}</g>`
+  return `<g data-part="bone" data-style="${theme.boneStyle}" stroke="${xml(line.color)}" stroke-linecap="round" stroke-linejoin="round"${nodeAttrs(line.node)}>${shape}</g>`
 }
 
 function paintCategory(box: DiagramBox, layout: DiagramLayout): string {
@@ -196,7 +198,7 @@ function paintCategory(box: DiagramBox, layout: DiagramLayout): string {
     theme.categoryStyle === 'outline'
       ? ''
       : `<g fill="${xml(box.stroke)}" fill-opacity=".1" stroke="none">${shape}</g>`
-  return `<g data-part="category" data-style="${theme.categoryStyle}" fill="${xml(fill)}" stroke="${xml(box.stroke)}" stroke-width="${theme.lineWidth * 0.75}" stroke-linejoin="round">${shape}${wash}</g>`
+  return `<g data-part="category" data-style="${theme.categoryStyle}" fill="${xml(fill)}" stroke="${xml(box.stroke)}" stroke-width="${theme.lineWidth * 0.75}" stroke-linejoin="round"${nodeAttrs(box.node)}>${shape}${wash}</g>`
 }
 
 export function paintFishbone(layout: DiagramLayout): string {
@@ -213,7 +215,7 @@ export function paintFishbone(layout: DiagramLayout): string {
         line.kind === 'cause' && layout.theme.causeStyle === 'dot'
           ? circle(line.x1, line.y1, 2.4, `fill="${xml(line.color)}"`)
           : ''
-      return `<g data-part="${line.kind}"${line.kind === 'cause' ? ` data-style="${layout.theme.causeStyle}"` : ''}>${shape}${dot}</g>`
+      return `<g data-part="${line.kind}"${line.kind === 'cause' ? ` data-style="${layout.theme.causeStyle}"` : ''}${nodeAttrs(line.node)}>${shape}${dot}</g>`
     })
     .join('')
   const boxes = layout.boxes
@@ -222,7 +224,7 @@ export function paintFishbone(layout: DiagramLayout): string {
         ? paintHead(box, layout)
         : box.kind === 'category'
           ? paintCategory(box, layout)
-          : `<g data-part="cause-card" fill="${xml(box.fill)}" stroke="${xml(box.stroke)}" stroke-opacity=".4" stroke-width=".8">${rect(box)}</g>`
+          : `<g data-part="cause-card" fill="${xml(box.fill)}" stroke="${xml(box.stroke)}" stroke-opacity=".4" stroke-width=".8"${nodeAttrs(box.node)}>${rect(box)}</g>`
     )
     .join('')
   return `${paintTail(spine, layout)}${bones}${paintSpine(spine, layout)}${connectors}${boxes}`

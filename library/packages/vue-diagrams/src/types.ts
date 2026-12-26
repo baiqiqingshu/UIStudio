@@ -43,6 +43,19 @@ export interface FishboneTheme extends Partial<FishboneAppearance> {
   lineWidth: number
   nodeRadius: number
 }
+export type FishboneNodeRole = 'head' | 'category' | 'cause'
+export interface FishboneNodeInfo {
+  node: FishboneNode
+  id?: string
+  label: string
+  /** Index path from the root node, e.g. `[]`, `[0]`, `[0, 2]`. */
+  path: number[]
+  role: FishboneNodeRole
+  /** Tree depth: root 0, category 1, causes 2+. */
+  depth: number
+  parent: FishboneNode | null
+  category: FishboneNode | null
+}
 export type ImageFormat = 'png' | 'jpeg' | 'webp' | 'svg'
 export interface ExportOptions {
   format?: ImageFormat

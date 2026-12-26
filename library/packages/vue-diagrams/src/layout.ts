@@ -2,6 +2,10 @@ import { validateTree } from './tree'
 import { resolveTheme } from './themes'
 import { bonePoint, fishHeadMetrics } from './appearance'
 import type { FishboneNode, FishboneTheme, FishbonePreset, ResolvedFishboneTheme } from './types'
+export interface DiagramNodeRef {
+  path: number[]
+  role: 'head' | 'category' | 'cause'
+}
 export interface DiagramLine {
   kind: 'spine' | 'bone' | 'cause' | 'connector'
   x1: number
@@ -11,6 +15,7 @@ export interface DiagramLine {
   color: string
   width: number
   opacity?: number
+  node?: DiagramNodeRef
 }
 export interface DiagramLabel {
   x: number
@@ -20,6 +25,7 @@ export interface DiagramLabel {
   size: number
   weight: number
   anchor: 'start' | 'middle'
+  node?: DiagramNodeRef
 }
 export interface DiagramBox {
   kind: 'head' | 'category' | 'cause'
@@ -31,6 +37,7 @@ export interface DiagramBox {
   fill: string
   stroke: string
   radius: number
+  node?: DiagramNodeRef
 }
 export interface DiagramLayout {
   width: number
@@ -68,6 +75,7 @@ interface Row {
   node: FishboneNode
   depth: number
   parent: number
+  path: number[]
   text: string[]
   offset: number
 }
@@ -84,15 +92,15 @@ export function layoutFishbone(
     const rows: Row[] = []
     let offset = 0,
       maxDepth = 0
-    const visit = (child: FishboneNode, depth: number, parent: number) => {
+    const visit = (child: FishboneNode, depth: number, parent: number, path: number[]) => {
       const text = wrapLabel(child.label, 210, size),
         rowIndex = rows.length
-      rows.push({ node: child, depth, parent, text, offset })
+      rows.push({ node: child, depth, parent, path, text, offset })
       offset += text.length * leading + 20
       maxDepth = Math.max(maxDepth, depth)
-      child.children?.forEach((item) => visit(item, depth + 1, rowIndex))
+      child.children?.forEach((item, index) => visit(item, depth + 1, rowIndex, [...path, index]))
     }
-    node.children?.forEach((child) => visit(child, 0, -1))
+    node.children?.forEach((child, index) => visit(child, 0, -1, [index]))
     return { node, index, rows, span: Math.max(145, offset + 60), width: 400 + maxDepth * 20 }
   })
   const topSpan = Math.max(145, ...categories.filter((c) => c.index % 2 === 0).map((c) => c.span))
@@ -133,8 +141,9 @@ export function layoutFishbone(
     y2: number,
     color: string,
     thickness: number,
-    kind: DiagramLine['kind'] = 'connector'
-  ) => lines.push({ x1, y1, x2, y2, color, width: thickness, opacity: 1, kind })
+    kind: DiagramLine['kind'] = 'connector',
+    node?: DiagramNodeRef
+  ) => lines.push({ x1, y1, x2, y2, color, width: thickness, opacity: 1, kind, node })
   line(
     74,
     spineY,
@@ -154,7 +163,8 @@ export function layoutFishbone(
       tipX = anchorX - 135,
       tipY = spineY + direction * span
     const color = theme.branchColors[category.index % theme.branchColors.length]!
-    line(anchorX, spineY, tipX, tipY, color, theme.lineWidth, 'bone')
+    const categoryRef: DiagramNodeRef = { path: [category.index], role: 'category' }
+    line(anchorX, spineY, tipX, tipY, color, theme.lineWidth, 'bone', categoryRef)
     const title = wrapLabel(category.node.label, 230, titleSize),
       titleHeight = title.length * titleSize * 1.4 + 32
     const boxY = direction === -1 ? tipY - titleHeight - 8 : tipY + 8
@@ -168,7 +178,8 @@ export function layoutFishbone(
       height: titleHeight,
       fill: theme.background,
       stroke: color,
-      radius: theme.nodeRadius
+      radius: theme.nodeRadius,
+      node: categoryRef
     })
     labels.push({
       x: tipX,
@@ -177,7 +188,8 @@ export function layoutFishbone(
       color,
       size: titleSize,
       weight: 600,
-      anchor: 'middle'
+      anchor: 'middle',
+      node: categoryRef
     })
     const regionTop = direction === -1 ? tipY + 26 : spineY + 30
     const positions = category.rows.map((row) => ({
@@ -187,6 +199,7 @@ export function layoutFishbone(
     category.rows.forEach((row, rowIndex) => {
       const pos = positions[rowIndex]!,
         y = pos.y + row.text.length * leading + 3
+      const causeRef: DiagramNodeRef = { path: [category.index, ...row.path], role: 'cause' }
       labels.push({
         x: pos.x + 5,
         y: pos.y + size,
@@ -194,7 +207,8 @@ export function layoutFishbone(
         color: row.depth === 0 ? theme.textColor : theme.mutedColor,
         size,
         weight: 500,
-        anchor: 'start'
+        anchor: 'start',
+        node: causeRef
       })
       if (row.parent === -1) {
         const rib = bonePoint(
@@ -215,7 +229,8 @@ export function layoutFishbone(
             height: row.text.length * leading + 12,
             fill: theme.background,
             stroke: color,
-            radius: Math.min(theme.nodeRadius, 8)
+            radius: Math.min(theme.nodeRadius, 8),
+            node: causeRef
           })
         line(
           theme.causeStyle === 'card' ? pos.x + labelWidth + 16 : pos.x,
@@ -224,21 +239,24 @@ export function layoutFishbone(
           y,
           color,
           causeWidth,
-          'cause'
+          'cause',
+          causeRef
         )
       } else {
         const parent = positions[row.parent]!,
           parentRow = category.rows[row.parent]!
         const parentY = parent.y + parentRow.text.length * leading + 3,
           connectorX = pos.x - 10
-        line(connectorX, parentY, connectorX, y, color, causeWidth)
+        line(connectorX, parentY, connectorX, y, color, causeWidth, 'connector', causeRef)
         line(
           connectorX,
           y,
           pos.x + Math.max(...row.text.map((t) => textWidth(t, size))) + 8,
           y,
           color,
-          causeWidth
+          causeWidth,
+          'connector',
+          causeRef
         )
       }
     })
@@ -251,7 +269,8 @@ export function layoutFishbone(
     height: headHeight,
     fill: theme.headBackground,
     stroke: theme.spineColor,
-    radius: theme.headStyle === 'label' ? theme.nodeRadius : theme.nodeRadius + 4
+    radius: theme.headStyle === 'label' ? theme.nodeRadius : theme.nodeRadius + 4,
+    node: { path: [], role: 'head' }
   })
   labels.push({
     x: headX + headMetrics.width * headMetrics.textCenter,
@@ -264,7 +283,8 @@ export function layoutFishbone(
     color: theme.headTextColor,
     size: headSize,
     weight: 600,
-    anchor: 'middle'
+    anchor: 'middle',
+    node: { path: [], role: 'head' }
   })
   return { width, height, lines, labels, boxes, theme }
 }

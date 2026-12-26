@@ -76,7 +76,7 @@ npm run test:e2e     # 自动启动 ../demo 并执行浏览器检查
 在 `library/` 下构建库后运行 `npm run pack:lib`，从仓库根目录的 `dist/` 取安装包。也可直接使用发布附件。将安装包放到使用方的项目根目录后运行：
 
 ```sh
-npm install ./ui-studio-vue-diagrams-1.5.2.tgz
+npm install ./ui-studio-vue-diagrams-1.5.3.tgz
 ```
 
 需要 Vue `^3.5.0`。包内有 ESM、CommonJS、TypeScript 声明及浏览器全局脚本。Vue 是 peer dependency，库本身不打包 Vue，无需额外引入 CSS。原生页面先引入 Vue 3 完整全局版，再加载 `dist/vue-diagrams/vue-diagrams.global.js`，导出位于 `window.UIStudioVueDiagrams`。推荐写法是 Vue 单文件组件：
@@ -127,6 +127,7 @@ app.use(VueDiagrams)
 | `preset`      | `FishbonePreset`         | `ocean` | `ocean` / `classic` / `forest` / `sunset` / `midnight` / `industrial` / `print` / `ink` / `report` / `mono` |
 | `theme`       | `Partial<FishboneTheme>` | `{}`    | 覆盖当前主题中的任意样式项                                                                         |
 | `interactive` | `boolean`                | `true`  | 拖动、缩放等交互；`false` 用于静态嵌入                                                             |
+| `nodeClick`   | `(info: FishboneNodeInfo) => void` | — | 点击节点回调，与 `@node-click` 事件等价                                                    |
 
 需要传统鱼形黑白图时，直接写 `<FishboneDiagram :data="data" preset="ink" />`。黑白鱼骨（`ink`）使用白底黑线、17 px 字号和 2.1 px 线宽，鱼头宽度自动适配；黑白印刷（`print`）保留方框鱼头和直线分支。
 
@@ -205,7 +206,13 @@ interface FishboneTheme {
 | `quality`    | `0.92`     | JPEG / WebP 编码质量，范围 0–1             |
 | `background` | 图表背景   | 导出背景覆盖；透明 JPEG 自动垫白           |
 
-事件：`error(Error)` 在数据、主题或导出失败时触发；`exported(Blob)` 在 `exportImage()` 成功时触发。导出异常仍会 reject，调用方应捕获。拖动平移、滚轮或双指缩放，Shift + 滚轮横移，双击复位。`view-change` 事件提供 `{ x, y, scale }`。`:interactive="false"` 适合静态文档，预览缩放不改变导出内容。
+事件：`error(Error)` 在数据、主题或导出失败时触发；`exported(Blob)` 在 `exportImage()` 成功时触发；`node-click(FishboneNodeInfo)` 在点击鱼头、原因分类或原因节点时触发。导出异常仍会 reject，调用方应捕获。拖动平移、滚轮或双指缩放，Shift + 滚轮横移，双击复位。`view-change` 事件提供 `{ x, y, scale }`。`:interactive="false"` 适合静态文档，预览缩放不改变导出内容。
+
+节点点击返回 `FishboneNodeInfo`，包含 `node`（原始节点对象）、`id`、`label`、`path`（从根节点开始的索引路径，如 `[0, 2]`）、`role`（`head` / `category` / `cause`）、`depth`、`parent` 与 `category`（所属一级分类）。拖动超过 5 像素后释放不会误触发点击。
+
+```vue
+<FishboneDiagram :data="data" @node-click="(info) => console.log(info.path, info.label)" />
+```
 
 ## 独立渲染与服务端
 

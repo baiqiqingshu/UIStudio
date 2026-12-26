@@ -11,6 +11,7 @@ import {
   layoutFishbone,
   type FishboneAppearance,
   type FishboneNode,
+  type FishboneNodeInfo,
   type FishbonePreset,
   type FishboneTheme,
   type FishboneHandle,
@@ -306,6 +307,11 @@ function commitTree(next: FishboneNode) {
 }
 function nodeAt(next: FishboneNode, path: number[]) {
   return path.reduce((node, index) => node.children![index]!, next)
+}
+const clickedNode = ref<FishboneNodeInfo | null>(null)
+function onNodeClick(info: FishboneNodeInfo) {
+  clickedNode.value = info
+  notify(`已点击节点：${info.label}`)
 }
 const headPreviews = computed(() =>
   Object.fromEntries(
@@ -687,6 +693,7 @@ function openExport() {
                   :preset="preset"
                   :theme="custom"
                   @view-change="zoom = Math.round($event.scale * 100)"
+                  @node-click="onNodeClick"
                   @error="(error) => notify(error.message)"
                 />
               </div>
@@ -725,7 +732,8 @@ function openExport() {
                   >{{ totalNodes }} 个节点
                 </div>
                 <span v-if="previewTab === 'diagram'" class="canvas-caption">
-                  拖拽平移 · 滚轮缩放
+                  <template v-if="clickedNode">已点击：{{ clickedNode.label }} · </template>拖拽平移 ·
+                  滚轮缩放
                 </span>
                 <div class="zoom-controls">
                   <template v-if="previewTab === 'diagram'">
