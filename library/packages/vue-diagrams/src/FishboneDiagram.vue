@@ -54,7 +54,9 @@ const { viewport, view, dragging, resetView, zoomTo } = useFishboneView(enabled,
 )
 
 const hovering = ref(false)
-let press: { x: number; y: number; element: Element | null; moved: boolean } | null = null
+const pointers = new Set<number>()
+let press: { x: number; y: number; element: Element | null } | null = null
+let pending: { id: number; element: Element | null; time: number } | null = null
 
 function nodeElement(target: EventTarget | null) {
   return target instanceof Element ? target.closest('[data-node-path]') : null
@@ -87,38 +89,52 @@ function resolveNode(element: Element): FishboneNodeInfo | null {
 
 function onPointerDown(event: PointerEvent) {
   if (event.button !== 0) return
-  press = {
-    x: event.clientX,
-    y: event.clientY,
-    element: nodeElement(event.target),
-    moved: false
-  }
+  pending = null
+  pointers.add(event.pointerId)
+  press =
+    pointers.size === 1
+      ? { x: event.clientX, y: event.clientY, element: nodeElement(event.target) }
+      : null
+}
+
+function checkDistance(event: PointerEvent) {
+  if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 5) press = null
 }
 
 function onPointerMove(event: PointerEvent) {
-  if (press && !press.moved && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 5)
-    press.moved = true
-  hovering.value = !dragging.value && !press && !!nodeElement(event.target)
+  if (pointers.has(event.pointerId)) checkDistance(event)
+  hovering.value = !dragging.value && !pointers.size && !!nodeElement(event.target)
 }
 
-function onPointerUp() {
-  const current = press
+function onPointerEnd(event: PointerEvent) {
+  hovering.value = false
+  if (event.type === 'pointerleave' && viewport.value?.hasPointerCapture?.(event.pointerId)) return
+  if (!pointers.delete(event.pointerId)) return
+  checkDistance(event)
+  // Capture can retarget click to the viewport. A null element suppresses this gesture's click.
+  pending = {
+    id: event.pointerId,
+    element: event.type === 'pointerup' ? press?.element ?? null : null,
+    time: event.timeStamp
+  }
   press = null
-  if (!current || current.moved || !current.element) return
-  const info = resolveNode(current.element)
+}
+
+function onClick(event: MouseEvent) {
+  const last = pending
+  pending = null
+  if (pointers.size || event.button !== 0) return
+  const related =
+    last &&
+    Math.abs(event.timeStamp - last.time) < 400 &&
+    (!('pointerId' in event) || event.pointerId === last.id)
+  if (related && !last.element) return
+  const element = nodeElement(event.target) ?? (related ? last.element : null)
+  if (!element || !viewport.value?.contains(element)) return
+  const info = resolveNode(element)
   if (!info) return
   emit('node-click', info)
   props.nodeClick?.(info)
-}
-
-function onPointerCancel() {
-  press = null
-  hovering.value = false
-}
-
-function onPointerLeave() {
-  press = null
-  hovering.value = false
 }
 
 function getSvg() {
@@ -165,9 +181,11 @@ defineExpose<FishboneHandle>({ getSvg, exportImage, download, resetView, zoomTo 
     "
     @pointerdown="onPointerDown"
     @pointermove="onPointerMove"
-    @pointerup="onPointerUp"
-    @pointercancel="onPointerCancel"
-    @pointerleave="onPointerLeave"
+    @pointerup="onPointerEnd"
+    @pointercancel="onPointerEnd"
+    @pointerleave="onPointerEnd"
+    @lostpointercapture="onPointerEnd"
+    @click="onClick"
   >
     <div v-if="result.error" role="alert" style="padding: 24px; color: #b42318">
       {{ result.error.message }}
