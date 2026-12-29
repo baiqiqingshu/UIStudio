@@ -2,6 +2,7 @@ import { FishboneNode, FishboneTheme, FishbonePreset, ResolvedFishboneTheme } fr
 export interface DiagramNodeRef {
     path: number[];
     role: 'head' | 'category' | 'cause';
+    level: number;
 }
 export interface DiagramLine {
     kind: 'spine' | 'bone' | 'cause' | 'connector';

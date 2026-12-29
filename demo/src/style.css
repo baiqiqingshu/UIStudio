@@ -1750,3 +1750,41 @@ input[type='range'] {
     scroll-behavior: auto !important;
   }
 }
+.node-inspector {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 10px 18px;
+  border-top: 1px solid var(--border);
+  background: #fbfdfc;
+}
+.node-inspector-title {
+  flex: 1;
+  min-width: 140px;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.node-inspector-title span {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  color: #83938e;
+}
+.node-inspector .color-entry {
+  width: 230px;
+}
+.node-inspector .text-button:not(:disabled) {
+  color: var(--accent);
+}
+.node-inspector .text-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.color-strategy {
+  margin-top: 20px;
+}
+.fishbone-styles .branch-colors .text-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

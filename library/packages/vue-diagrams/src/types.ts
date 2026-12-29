@@ -1,6 +1,8 @@
 export interface FishboneNode {
   id?: string
   label: string
+  /** Overrides the accent color of this node only. */
+  color?: string
   children?: FishboneNode[]
 }
 export type FishbonePreset =
@@ -32,6 +34,10 @@ export interface FishboneTheme extends Partial<FishboneAppearance> {
   patternColor?: string
   spineColor: string
   branchColors: string[]
+  /** `branch` (default) colors by category; `level` colors by tree level. */
+  colorStrategy?: 'branch' | 'level'
+  /** Level palette starting at level 1 (head); defaults to `branchColors`. */
+  levelColors?: string[]
   textColor: string
   mutedColor: string
   /** Fixed head width (240–960); omit for automatic sizing. */
@@ -53,6 +59,8 @@ export interface FishboneNodeInfo {
   role: FishboneNodeRole
   /** Tree depth: root 0, category 1, causes 2+. */
   depth: number
+  /** Display level: `depth + 1` (head is 1). */
+  level: number
   parent: FishboneNode | null
   category: FishboneNode | null
 }

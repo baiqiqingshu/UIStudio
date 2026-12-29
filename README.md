@@ -2,6 +2,8 @@
 
 前端库工作室。Vue 3 鱼骨图与流程图支持交互预览、结构化数据、纯 SVG 渲染和图片导出。
 
+**1.6.0 鱼骨图配色**：`theme.colorStrategy` 可选 `'branch'`（默认，按分类）或 `'level'`（同层同色；鱼头第 1 层，分类第 2 层）。层级色取 `theme.levelColors`，省略时用 `branchColors`，超出数量循环。节点 `color` 优先于两种策略，只作用于该节点，不向子节点继承。点击回调新增 `level`。示例页点击节点即可改色或恢复默认。
+
 **1.5.0 流程图**：默认使用云龙主题。需要沿用旧配色时显式传 `preset="ocean"`；鱼骨图默认值不变。两种图均新增 `preset="mono"`（黑白），流程图按部门绘制连续共边泳道。
 
 **升级到 1.4.0**：旧用户需将项目依赖和导入语句中的 `@ui-studio/fishbone` 改为 `@ui-studio/vue-diagrams`。
@@ -76,7 +78,7 @@ npm run test:e2e     # 自动启动 ../demo 并执行浏览器检查
 在 `library/` 下构建库后运行 `npm run pack:lib`，从仓库根目录的 `dist/` 取安装包。也可直接使用发布附件。将安装包放到使用方的项目根目录后运行：
 
 ```sh
-npm install ./ui-studio-vue-diagrams-1.5.4.tgz
+npm install ./ui-studio-vue-diagrams-1.6.0.tgz
 ```
 
 需要 Vue `^3.5.0`。包内有 ESM、CommonJS、TypeScript 声明及浏览器全局脚本。Vue 是 peer dependency，库本身不打包 Vue，无需额外引入 CSS。原生页面先引入 Vue 3 完整全局版，再加载 `dist/vue-diagrams/vue-diagrams.global.js`，导出位于 `window.UIStudioVueDiagrams`。推荐写法是 Vue 单文件组件：

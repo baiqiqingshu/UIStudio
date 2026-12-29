@@ -204,7 +204,7 @@ export const fishboneThemes: Record<FishbonePreset, ResolvedFishboneTheme> = {
 }
 
 // SVG paint servers can reference other documents; theme colors must be local.
-function isColor(value: unknown) {
+export function isColor(value: unknown) {
   return typeof value === 'string' && value.trim() !== '' && !/url\s*\(/i.test(value)
 }
 
@@ -226,6 +226,14 @@ export function resolveTheme(
     throw new Error('branchColors 至少需要一种颜色')
   theme.branchColors = [...theme.branchColors]
   if (!theme.branchColors.every(isColor)) throw new Error('branchColors 包含无效颜色')
+  if (theme.colorStrategy !== undefined && !['branch', 'level'].includes(theme.colorStrategy))
+    throw new Error('colorStrategy 必须为 branch / level')
+  if (theme.levelColors !== undefined) {
+    if (!Array.isArray(theme.levelColors) || !theme.levelColors.length)
+      throw new Error('levelColors 至少需要一种颜色')
+    theme.levelColors = [...theme.levelColors]
+    if (!theme.levelColors.every(isColor)) throw new Error('levelColors 包含无效颜色')
+  }
   for (const key of Object.keys(
     fishboneAppearanceOptions
   ) as (keyof typeof fishboneAppearanceOptions)[]) {

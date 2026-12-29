@@ -3,8 +3,10 @@ import { bonePoint } from './appearance'
 import { escapeXml as xml } from './xml'
 
 // All geometry is local, standalone SVG: no CSS, external assets, filters or shared IDs.
-const nodeAttrs = (node?: DiagramNodeRef) =>
-  node ? ` data-node-path="${node.path.join('.')}" data-node-role="${node.role}"` : ''
+export const nodeAttrs = (node?: DiagramNodeRef) =>
+  node
+    ? ` data-node-path="${node.path.join('.')}" data-node-role="${node.role}" data-node-level="${node.level}"`
+    : ''
 const path = (d: string, attributes = '') => `<path d="${d}" ${attributes}/>`
 const circle = (x: number, y: number, radius: number, attributes = '') =>
   `<circle cx="${x}" cy="${y}" r="${radius}" ${attributes}/>`
@@ -17,7 +19,7 @@ function paintHead(box: DiagramBox, layout: DiagramLayout): string {
   const p = (a: number, b: number) => `${x + w * a} ${y + h * b}`
   const style = theme.headStyle
   const anatomical = !['rounded', 'label'].includes(style)
-  const group = `data-part="head" data-style="${style}" fill="${xml(box.fill)}" stroke="${anatomical ? xml(theme.headTextColor) : xml(box.stroke)}" stroke-opacity="${anatomical ? 0.4 : 1}" stroke-width="${anatomical ? Math.max(1, theme.lineWidth * 0.65) : theme.lineWidth}" stroke-linejoin="round"`
+  const group = `data-part="head" data-style="${style}" fill="${xml(box.fill)}" stroke="${xml(box.stroke)}" stroke-opacity="${anatomical ? 0.4 : 1}" stroke-width="${anatomical ? Math.max(1, theme.lineWidth * 0.65) : theme.lineWidth}" stroke-linejoin="round"`
   let shape = ''
   let silhouette = ''
   if (style === 'fish') {
@@ -48,19 +50,19 @@ function paintHead(box: DiagramBox, layout: DiagramLayout): string {
         eyeX,
         eyeY,
         radius,
-        `data-feature="eye" fill="${xml(theme.headTextColor)}" stroke="none" opacity=".75"`
+        `data-feature="eye" fill="${xml(box.stroke)}" stroke="none" opacity=".75"`
       )
     }
     if (!['triangle', 'roundfish'].includes(style)) {
       details += path(
         `M${p(0.15, 0.3)} C${p(0.12, 0.41)} ${p(0.12, 0.59)} ${p(0.15, 0.7)}`,
-        `data-feature="gill" fill="none" stroke="${xml(theme.headTextColor)}" stroke-width="1.2" stroke-opacity=".27" stroke-linecap="round"`
+        `data-feature="gill" fill="none" stroke="${xml(box.stroke)}" stroke-width="1.2" stroke-opacity=".27" stroke-linecap="round"`
       )
     }
     if (style === 'slim')
       details += path(
         `M${p(0.915, 0.58)} Q${p(0.946, 0.59)} ${p(0.97, 0.55)}`,
-        `data-feature="mouth" fill="none" stroke="${xml(theme.headTextColor)}" stroke-width="1" stroke-opacity=".5" stroke-linecap="round"`
+        `data-feature="mouth" fill="none" stroke="${xml(box.stroke)}" stroke-width="1" stroke-opacity=".5" stroke-linecap="round"`
       )
     shape =
       path(silhouette, `data-feature="silhouette"${notch ? ' data-mouth="notch"' : ''}`) + details

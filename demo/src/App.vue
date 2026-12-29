@@ -157,12 +157,19 @@ const currentTheme = computed(() => resolveTheme(preset.value, custom.value))
 const transparentBackground = computed(() =>
   ['transparent', 'none'].includes(currentTheme.value.background.toLowerCase())
 )
-const headWidth = computed(() => {
-  if (custom.value.headWidth !== undefined) return custom.value.headWidth
-  const layout = layoutFishbone(data.value, preset.value, currentTheme.value)
-  return Math.round(layout.boxes.find((box) => box.kind === 'head')!.width)
-})
+const layout = computed(() => layoutFishbone(data.value, preset.value, custom.value))
+const headWidth = computed(
+  () =>
+    custom.value.headWidth ??
+    Math.round(layout.value.boxes.find((box) => box.kind === 'head')!.width)
+)
 const branchPalette = computed(() => currentTheme.value.branchColors)
+const levelMode = computed(() => currentTheme.value.colorStrategy === 'level')
+const levelPalette = computed(() => currentTheme.value.levelColors ?? branchPalette.value)
+const defaultLevelColors = ['#194f89', '#12605e', '#924635', '#635391']
+const categoryColors = computed(() =>
+  layout.value.boxes.filter((box) => box.kind === 'category').map((box) => box.stroke)
+)
 const totalNodes = computed(() => countNodes(data.value))
 const categories = computed(() => data.value.children ?? [])
 const customCount = computed(() => Object.keys(custom.value).length)
@@ -308,10 +315,30 @@ function commitTree(next: FishboneNode) {
 function nodeAt(next: FishboneNode, path: number[]) {
   return path.reduce((node, index) => node.children![index]!, next)
 }
-const clickedNode = ref<FishboneNodeInfo | null>(null)
+const selectedPath = ref<number[] | null>(null)
+const selected = computed(() => {
+  const path = selectedPath.value
+  if (!path) return null
+  const node = nodeAt(data.value, path)
+  const key = path.join('.')
+  const match = (item: { node?: { path: number[] } }) => item.node?.path.join('.') === key
+  const color =
+    node.color ?? layout.value.boxes.find(match)?.stroke ?? layout.value.lines.find(match)!.color
+  return { node, key, level: path.length + 1, color }
+})
 function onNodeClick(info: FishboneNodeInfo) {
-  clickedNode.value = info
+  selectedPath.value = info.path
   notify(`已点击节点：${info.label}`)
+}
+function setNodeColor(color?: string) {
+  if (!selectedPath.value || color === selected.value?.color) return
+  const syncJson = jsonText.value === JSON.stringify(data.value, null, 2)
+  const next = clone(data.value)
+  const node = nodeAt(next, selectedPath.value)
+  if (color === undefined) delete node.color
+  else node.color = color
+  commitTree(next)
+  if (syncJson) jsonText.value = JSON.stringify(data.value, null, 2)
 }
 const headPreviews = computed(() =>
   Object.fromEntries(
@@ -358,6 +385,7 @@ function addNode(path: number[]) {
 function removeNode(path: number[]) {
   const next = clone(data.value)
   nodeAt(next, path.slice(0, -1)).children!.splice(path.at(-1)!, 1)
+  selectedPath.value = null
   commitTree(next)
 }
 function switchEditor(tab: 'tree' | 'json') {
@@ -369,6 +397,7 @@ function applyJson() {
   try {
     const next: unknown = JSON.parse(jsonText.value)
     validateTree(next)
+    selectedPath.value = null
     data.value = next
     jsonError.value = ''
     notify('树数据已更新')
@@ -378,6 +407,7 @@ function applyJson() {
 }
 function loadExample(index: number) {
   selectedExample.value = index
+  selectedPath.value = null
   data.value = clone(examples[index]!.data)
   jsonText.value = JSON.stringify(data.value, null, 2)
   jsonError.value = ''
@@ -402,6 +432,27 @@ function resetHeadWidth() {
   const next = { ...custom.value }
   delete next.headWidth
   custom.value = next
+}
+function setColorStrategy(colorStrategy: 'branch' | 'level') {
+  custom.value = {
+    ...custom.value,
+    colorStrategy,
+    ...(colorStrategy === 'level' && !currentTheme.value.levelColors
+      ? { levelColors: [...defaultLevelColors] }
+      : {})
+  }
+}
+function setLevelColor(index: number, value: string) {
+  const colors = [...levelPalette.value]
+  colors[index] = value
+  setCustom('levelColors', colors)
+}
+function addLevelColor() {
+  const colors = levelPalette.value
+  setCustom('levelColors', [...colors, defaultLevelColors[colors.length % 4]!])
+}
+function removeLevelColor() {
+  setCustom('levelColors', levelPalette.value.slice(0, -1))
 }
 function toggleBranchColors() {
   const count = branchPalette.value.length > 1 ? 1 : Math.max(2, categories.value.length)
@@ -717,13 +768,37 @@ function openExport() {
                   </div>
                 </div>
                 <div class="category-summary" v-for="(category, i) in categories" :key="i">
-                  <span
-                    :style="{
-                      background: currentTheme.branchColors[i % currentTheme.branchColors.length]
-                    }"
-                  />{{ category.label }}<strong>{{ countNodes(category) - 1 }} 个原因</strong>
+                  <span :style="{ background: categoryColors[i] }" />{{ category.label
+                  }}<strong>{{ countNodes(category) - 1 }} 个原因</strong>
                 </div>
                 <p v-if="!categories.length">暂无分类，请在左侧添加原因分类。</p>
+              </div>
+              <div
+                v-if="selected && previewTab === 'diagram'"
+                class="node-inspector"
+                role="group"
+                aria-label="节点设置"
+              >
+                <div class="node-inspector-title">
+                  <strong>{{ selected.node.label }}</strong
+                  ><span>第 {{ selected.level }} 层</span>
+                </div>
+                <ColorInput
+                  :key="selected.key"
+                  label="节点颜色"
+                  :model-value="selected.color"
+                  @update:model-value="setNodeColor($event)"
+                />
+                <button
+                  class="text-button"
+                  :disabled="selected.node.color === undefined"
+                  @click="setNodeColor()"
+                >
+                  恢复默认
+                </button>
+                <button class="icon-button" aria-label="关闭节点设置" @click="selectedPath = null">
+                  <X :size="14" />
+                </button>
               </div>
               <div class="canvas-footer">
                 <div class="canvas-info">
@@ -732,7 +807,7 @@ function openExport() {
                   >{{ totalNodes }} 个节点
                 </div>
                 <span v-if="previewTab === 'diagram'" class="canvas-caption">
-                  <template v-if="clickedNode">已点击：{{ clickedNode.label }} · </template>拖拽平移 ·
+                  <template v-if="selected">已点击：{{ selected.node.label }} · </template>拖拽平移 ·
                   滚轮缩放
                 </span>
                 <div class="zoom-controls">
@@ -943,7 +1018,51 @@ function openExport() {
                       "
                   /></label>
                 </div>
-                <div class="branch-colors">
+                <div class="appearance-grid color-strategy">
+                  <label>
+                    <span>色彩策略</span>
+                    <select
+                      aria-label="色彩策略"
+                      :value="levelMode ? 'level' : 'branch'"
+                      @change="
+                        setColorStrategy(
+                          ($event.target as HTMLSelectElement).value as 'branch' | 'level'
+                        )
+                      "
+                    >
+                      <option value="branch">按分支</option>
+                      <option value="level">按层级</option>
+                    </select>
+                  </label>
+                </div>
+                <div v-if="levelMode" class="branch-colors">
+                  <span>层级配色</span>
+                  <small>超出数量时按层级循环使用</small>
+                  <button
+                    class="text-button"
+                    :disabled="levelPalette.length >= 12"
+                    @click="addLevelColor"
+                  >
+                    添加层级
+                  </button>
+                  <button
+                    class="text-button"
+                    :disabled="levelPalette.length <= 1"
+                    @click="removeLevelColor"
+                  >
+                    删除末层
+                  </button>
+                  <div class="branch-color-fields">
+                    <ColorInput
+                      v-for="(color, index) in levelPalette"
+                      :key="index"
+                      :label="`第 ${index + 1} 层`"
+                      :model-value="color"
+                      @update:model-value="setLevelColor(index, $event)"
+                    />
+                  </div>
+                </div>
+                <div v-else class="branch-colors">
                   <span>分支配色</span>
                   <small>
                     {{ branchPalette.length > 1 ? '按分类顺序循环使用' : '所有分类同色，不分主次' }}

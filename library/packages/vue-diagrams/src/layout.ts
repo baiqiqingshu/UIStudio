@@ -5,6 +5,7 @@ import type { FishboneNode, FishboneTheme, FishbonePreset, ResolvedFishboneTheme
 export interface DiagramNodeRef {
   path: number[]
   role: 'head' | 'category' | 'cause'
+  level: number
 }
 export interface DiagramLine {
   kind: 'spine' | 'bone' | 'cause' | 'connector'
@@ -131,6 +132,10 @@ export function layoutFishbone(
   const width = Math.max(850, lanes.reduce((sum, item) => sum + item, 0) + headMetrics.width + 130)
   const headX = width - headMetrics.width - 16
   const causeWidth = theme.lineWidth * 0.65
+  const palette = theme.levelColors ?? theme.branchColors
+  const accent = (node: FishboneNode, level: number) =>
+    node.color ??
+    (theme.colorStrategy === 'level' ? palette[(level - 1) % palette.length] : undefined)
   const lines: DiagramLine[] = [],
     labels: DiagramLabel[] = [],
     boxes: DiagramBox[] = []
@@ -162,8 +167,9 @@ export function layoutFishbone(
     const anchorX = start + laneWidth - 18,
       tipX = anchorX - 135,
       tipY = spineY + direction * span
-    const color = theme.branchColors[category.index % theme.branchColors.length]!
-    const categoryRef: DiagramNodeRef = { path: [category.index], role: 'category' }
+    const branchColor = theme.branchColors[category.index % theme.branchColors.length]!
+    const color = accent(category.node, 2) ?? branchColor
+    const categoryRef: DiagramNodeRef = { path: [category.index], role: 'category', level: 2 }
     line(anchorX, spineY, tipX, tipY, color, theme.lineWidth, 'bone', categoryRef)
     const title = wrapLabel(category.node.label, 230, titleSize),
       titleHeight = title.length * titleSize * 1.4 + 32
@@ -199,12 +205,19 @@ export function layoutFishbone(
     category.rows.forEach((row, rowIndex) => {
       const pos = positions[rowIndex]!,
         y = pos.y + row.text.length * leading + 3
-      const causeRef: DiagramNodeRef = { path: [category.index, ...row.path], role: 'cause' }
+      const level = row.path.length + 2
+      const rowColor = accent(row.node, level)
+      const color = rowColor ?? branchColor
+      const causeRef: DiagramNodeRef = {
+        path: [category.index, ...row.path],
+        role: 'cause',
+        level
+      }
       labels.push({
         x: pos.x + 5,
         y: pos.y + size,
         lines: row.text,
-        color: row.depth === 0 ? theme.textColor : theme.mutedColor,
+        color: rowColor ?? (row.depth === 0 ? theme.textColor : theme.mutedColor),
         size,
         weight: 500,
         anchor: 'start',
@@ -261,6 +274,10 @@ export function layoutFishbone(
       }
     })
   }
+  const rootColor = accent(data, 1)
+  const headStroke = ['rounded', 'label'].includes(theme.headStyle)
+    ? theme.spineColor
+    : theme.headTextColor
   boxes.push({
     kind: 'head',
     x: headX,
@@ -268,9 +285,9 @@ export function layoutFishbone(
     width: headMetrics.width,
     height: headHeight,
     fill: theme.headBackground,
-    stroke: theme.spineColor,
+    stroke: rootColor ?? headStroke,
     radius: theme.headStyle === 'label' ? theme.nodeRadius : theme.nodeRadius + 4,
-    node: { path: [], role: 'head' }
+    node: { path: [], role: 'head', level: 1 }
   })
   labels.push({
     x: headX + headMetrics.width * headMetrics.textCenter,
@@ -280,11 +297,11 @@ export function layoutFishbone(
       (headText.length - 1) * headSize * 0.7 +
       headSize * 0.3,
     lines: headText,
-    color: theme.headTextColor,
+    color: rootColor ?? theme.headTextColor,
     size: headSize,
     weight: 600,
     anchor: 'middle',
-    node: { path: [], role: 'head' }
+    node: { path: [], role: 'head', level: 1 }
   })
   return { width, height, lines, labels, boxes, theme }
 }

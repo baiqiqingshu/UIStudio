@@ -80,6 +80,10 @@ const background = computed(() =>
     : current.value.background
 )
 
+const levelMode = computed(() => current.value.colorStrategy === 'level')
+const levelPalette = computed(() => current.value.levelColors ?? current.value.branchColors)
+const defaultLevelColors = ['#194f89', '#12605e', '#924635', '#635391']
+
 function read(event: Event) {
   return (event.currentTarget as HTMLInputElement | HTMLSelectElement).value
 }
@@ -108,6 +112,23 @@ function toggleBackground() {
   } else {
     clear('background')
   }
+}
+function selectStrategy(event: Event) {
+  const colorStrategy = read(event) as NonNullable<FishboneTheme['colorStrategy']>
+  update(
+    colorStrategy === 'level' && !current.value.levelColors
+      ? { colorStrategy, levelColors: [...defaultLevelColors] }
+      : { colorStrategy }
+  )
+}
+function setLevelColor(index: number, color: string) {
+  const levelColors = [...levelPalette.value]
+  levelColors[index] = color
+  update({ levelColors })
+}
+function addLevelColor() {
+  const colors = levelPalette.value
+  update({ levelColors: [...colors, defaultLevelColors[colors.length % 4]!] })
 }
 function changeWidth(event: Event) {
   const input = event.currentTarget as HTMLInputElement
@@ -233,7 +254,34 @@ function changeWidth(event: Event) {
           <input type="color" :value="current[key]" @input="update({ [key]: read($event) })" />
         </label>
       </div>
-      <div class="branches">
+      <label class="row">
+        色彩策略
+        <select :value="levelMode ? 'level' : 'branch'" @change="selectStrategy">
+          <option value="branch">按分支</option>
+          <option value="level">按层级</option>
+        </select>
+      </label>
+      <template v-if="levelMode">
+        <div class="pair">
+          <label v-for="(color, index) in levelPalette" :key="index">
+            第 {{ index + 1 }} 层
+            <input type="color" :value="color" @input="setLevelColor(index, read($event))" />
+          </label>
+        </div>
+        <div class="branches">
+          <button type="button" :disabled="levelPalette.length >= 12" @click="addLevelColor">
+            添加层级
+          </button>
+          <button
+            type="button"
+            :disabled="levelPalette.length <= 1"
+            @click="update({ levelColors: levelPalette.slice(0, -1) })"
+          >
+            删除末层
+          </button>
+        </div>
+      </template>
+      <div v-else class="branches">
         <label>
           统一分支颜色
           <input
@@ -388,8 +436,12 @@ button {
   font-size: 13px;
   font-weight: 600;
 }
-button:hover {
+button:hover:not(:disabled) {
   text-decoration: underline;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
 }
 details {
   padding-block: 0;

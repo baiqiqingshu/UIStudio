@@ -82,6 +82,7 @@ function resolveNode(element: Element): FishboneNodeInfo | null {
     path,
     role,
     depth: path.length,
+    level: path.length + 1,
     parent,
     category: path.length ? (props.data.children?.[path[0]!] ?? null) : null
   }

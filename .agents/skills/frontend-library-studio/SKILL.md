@@ -10,7 +10,7 @@ description: "在 Vue 3.5 中接入 @ui-studio/vue-diagrams 云龙分区流程�
 ## 预览与安装
 
 1. 双击本技能目录的 [index.html](./index.html)，无需服务器或网络。默认打开[流程图](./index.html#flowchart)，顶部可切换到[鱼骨图](./index.html#fishbone)。[Examples.vue](./assets/Examples.vue) 负责导航，同一页面内切换保留两张图的修改。刷新或关闭前，点「复制 Vue 代码」，将含当前数据和样式的组件粘贴到 `.vue` 文件，也可复制数据 JSON 或下载 SVG / PNG。
-2. 先找随技能或发布附件提供的 `ui-studio-vue-diagrams-1.5.4.tgz`。若只有 [Frontend Library Studio](https://github.com/baiqiqingshu/UIStudio) 仓库，在 `library/` 下依次执行 `npm ci`、`npm run build` 和 `npm run pack:lib`，从仓库根目录的 `dist/` 取安装包。把安装包放到已有 Vue 项目根目录，运行 `npm install ./ui-studio-vue-diagrams-1.5.4.tgz`。项目需有 `vue@^3.5.0`；不要假设组件包已发布到公共注册表。
+2. 先找随技能或发布附件提供的 `ui-studio-vue-diagrams-1.6.0.tgz`。若只有 [Frontend Library Studio](https://github.com/baiqiqingshu/UIStudio) 仓库，在 `library/` 下依次执行 `npm ci`、`npm run build` 和 `npm run pack:lib`，从仓库根目录的 `dist/` 取安装包。把安装包放到已有 Vue 项目根目录，运行 `npm install ./ui-studio-vue-diagrams-1.6.0.tgz`。项目需有 `vue@^3.5.0`；不要假设组件包已发布到公共注册表。
 3. 只需要图表时粘贴复制的组件。要保留文字、样式、复制和下载控件，按图表类型复用下列宿主，无需引入导航。
 
 ## 分区流程图：默认云龙
@@ -101,8 +101,9 @@ function zoom(delta: number) {
 - 保存 `{ preset, theme }`，不要修改内置预设。面板用 `resolveTheme` 展示实际值，替换覆盖对象，切预设时清空覆盖。鱼骨图有 `industrial` 工艺图纸、`print` 黑白印刷、`ink` 黑白鱼骨、`report` 质量报告及上述六种通用预设，不用 `yunlong`。
 - 鱼骨图离线示例默认展示 `ink`：黑白标准鱼形、扇形尾、渐细主骨和分支、鱼鳍标签、圆点，字号 17 px、线宽 2.1 px。方框鱼头用 `print`。`FishboneDiagram` 未传预设时仍为 `ocean`。
 - `theme.headWidth` 取 240–960，省略即自动；`background: 'transparent'` 可与 `backgroundPattern`（`plain` / `grid` / `dots`）及 `patternColor` 组合。用单色数组如 `branchColors: ['#194f89']` 统一同级分支。
+- `theme.colorStrategy` 默认 `'branch'`（按分类）；设为 `'level'` 时各分支同层同色。`theme.levelColors` 从第 1 层（鱼头）起依次对应，超出循环，省略时用 `branchColors`。节点数据的 `color` 优先于两种策略，只作用于该节点，不向子节点继承；根节点 `color` 不改变主骨。面板的「色彩策略」切换按层级后可编辑 1–12 个层级色。示例中点击节点可改色或「恢复默认」，颜色随复制的数据与 Vue 代码带出。
 - 默认支持拖动和双指缩放，`@view-change` 返回 `{ x, y, scale }`；`zoomTo` 接收 0.5–4 的绝对倍数，`:interactive="false"` 关闭交互。视图变换不裁切导出的完整图。
-- 节点回调由原生 `click` 事件冒泡触发，`@node-click="onNodeClick"` 与 `:node-click="onNodeClick"` 二选一。回调参数为 `{ node, id?, label, path, role: 'head' | 'category' | 'cause', depth, parent, category }`。`path` 是从根节点开始的索引数组（根为 `[]`，分类为 `[i]`，原因为 `[i, j, ...]`），点击标签、分类色块、原因卡片或骨刺连接线均可触发；拖动超过 5 像素不会误触发。
+- 节点回调由原生 `click` 事件冒泡触发，`@node-click="onNodeClick"` 与 `:node-click="onNodeClick"` 二选一。回调参数为 `{ node, id?, label, path, role: 'head' | 'category' | 'cause', depth, level, parent, category }`。`path` 是从根节点开始的索引数组（根为 `[]`，分类为 `[i]`，原因为 `[i, j, ...]`），另有 `level`（`depth + 1`，鱼头为 1），点击标签、分类色块、原因卡片或骨刺连接线均可触发；拖动超过 5 像素不会误触发。
 - 复制和下载直接复用完整宿主的按钮与处理函数，例如 `@click="copy('样式配置')"`、`@click="download('png')"`。剪贴板被拒绝时先尝试选区复制，失败则保留可供手动复制的文本。
 - 仅宿主的「复制面板源码」用 Vite 的 `./FishboneStylePanel.vue?raw`；面板本身不依赖 `?raw`。不支持该导入时，移除这项导入、对应的 `sources` 条目及按钮。
 

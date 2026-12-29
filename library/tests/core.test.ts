@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import FishboneDiagram from '../packages/vue-diagrams/src/FishboneDiagram.vue'
 import { validateTree, TREE_LIMITS } from '../packages/vue-diagrams/src/tree'
@@ -159,6 +159,166 @@ describe('Vue integration and exports', () => {
     await expect(exportSvgImage(svg, { quality: 2 })).rejects.toThrow(/质量/)
     await expect(exportSvgImage(svg, { format: 'gif' as 'png' })).rejects.toThrow(/格式/)
   })
+})
+
+describe('level colors and node overrides', () => {
+  const tree = (): FishboneNode => ({
+    label: '根',
+    children: [
+      {
+        label: '分类一',
+        children: [{ label: '原因一', children: [{ label: '深层一' }] }, { label: '同级' }]
+      },
+      { label: '分类二', children: [{ label: '原因二', children: [{ label: '深层二' }] }] }
+    ]
+  })
+  type Layout = ReturnType<typeof layoutFishbone>
+  const accents = (layout: Layout, path: string) => {
+    const match = (item: { node?: { path: number[] } }) => item.node?.path.join('.') === path
+    return new Set([
+      ...layout.lines.filter(match).map((line) => line.color),
+      ...layout.boxes.filter(match).map((box) => box.stroke)
+    ])
+  }
+  const textColor = (layout: Layout, path: string) =>
+    layout.labels.find((label) => label.node?.path.join('.') === path)!.color
+  const spineColor = (layout: Layout) => layout.lines.find((line) => line.kind === 'spine')!.color
+  const levelColors = ['#111111', '#222222', '#333333']
+
+  it('colors the same level identically across branches and cycles the palette', () => {
+    const layout = layoutFishbone(tree(), 'ocean', {
+      colorStrategy: 'level',
+      levelColors,
+      causeStyle: 'card'
+    })
+    for (const [path, color] of [
+      ['0', '#222222'],
+      ['1', '#222222'],
+      ['0.0', '#333333'],
+      ['0.1', '#333333'],
+      ['1.0', '#333333'],
+      ['0.0.0', '#111111'],
+      ['1.0.0', '#111111']
+    ] as const) {
+      expect([...accents(layout, path)]).toEqual([color])
+      expect(textColor(layout, path)).toBe(color)
+    }
+    expect(textColor(layout, '')).toBe('#111111')
+    expect(spineColor(layout)).toBe(fishboneThemes.ocean.spineColor)
+  })
+  it('uses branchColors as the level palette when levelColors is omitted', () => {
+    const layout = layoutFishbone(tree(), 'ocean', {
+      colorStrategy: 'level',
+      branchColors: ['#aaaaaa', '#bbbbbb']
+    })
+    expect([...accents(layout, '0')]).toEqual(['#bbbbbb'])
+    expect([...accents(layout, '1')]).toEqual(['#bbbbbb'])
+    expect([...accents(layout, '0.0')]).toEqual(['#aaaaaa'])
+  })
+  it.each(['branch', 'level'] as const)(
+    'isolates node overrides including the root in %s mode',
+    (colorStrategy) => {
+      const theme = { colorStrategy, levelColors, causeStyle: 'card' as const }
+      const base = layoutFishbone(tree(), 'ocean', theme)
+      const data = tree()
+      data.color = '#f00001'
+      data.children![0]!.color = '#f00002'
+      data.children![1]!.children![0]!.color = '#f00003'
+      const layout = layoutFishbone(data, 'ocean', theme)
+      expect([...accents(layout, '')]).toEqual(['#f00001'])
+      expect(textColor(layout, '')).toBe('#f00001')
+      expect([...accents(layout, '0')]).toEqual(['#f00002'])
+      expect([...accents(layout, '1.0')]).toEqual(['#f00003'])
+      expect(textColor(layout, '1.0')).toBe('#f00003')
+      for (const path of ['0.0', '0.0.0', '0.1', '1', '1.0.0']) {
+        expect(accents(layout, path)).toEqual(accents(base, path))
+        expect(textColor(layout, path)).toBe(textColor(base, path))
+      }
+      expect(spineColor(layout)).toBe(fishboneThemes.ocean.spineColor)
+    }
+  )
+  it('keeps default branch colors and text colors without overrides', () => {
+    const layout = layoutFishbone(tree(), 'mono')
+    expect([...accents(layout, '1.0')]).toEqual([fishboneThemes.mono.branchColors[1]])
+    expect(textColor(layout, '1.0')).toBe(fishboneThemes.mono.textColor)
+    expect(textColor(layout, '1.0.0')).toBe(fishboneThemes.mono.mutedColor)
+    expect(textColor(layout, '')).toBe(fishboneThemes.mono.headTextColor)
+  })
+  it.each(['fish', 'rounded', 'label'] as const)(
+    'paints the %s head with its own color',
+    (style) => {
+      const head = (color?: string) =>
+        new DOMParser()
+          .parseFromString(
+            renderFishboneSvg({ label: '根', color }, 'ocean', { headStyle: style }),
+            'image/svg+xml'
+          )
+          .querySelector('[data-part="head"]')!
+      const { headTextColor, spineColor } = fishboneThemes.ocean
+      expect(head().getAttribute('stroke')).toBe(style === 'fish' ? headTextColor : spineColor)
+      expect(head('#f00001').getAttribute('stroke')).toBe('#f00001')
+      if (style === 'fish')
+        expect(head('#f00001').querySelector('[data-feature="eye"]')!.getAttribute('fill')).toBe(
+          '#f00001'
+        )
+    }
+  )
+  it('validates strategy, palettes and node colors without sharing arrays', () => {
+    const colors = ['#111111']
+    const theme = resolveTheme('ocean', { colorStrategy: 'level', levelColors: colors })
+    expect(theme.levelColors).toEqual(colors)
+    expect(theme.levelColors).not.toBe(colors)
+    expect(() => resolveTheme('ocean', { colorStrategy: 'depth' as 'level' })).toThrow(
+      /colorStrategy/
+    )
+    for (const bad of [[], [''], ['url(#x)'], '#111111'])
+      expect(() => resolveTheme('ocean', { levelColors: bad as string[] })).toThrow(/levelColors/)
+    for (const color of ['', 'url(https://example.com/x)', 3])
+      expect(() => validateTree({ label: '根', children: [{ label: '子', color }] })).toThrow(
+        /color/
+      )
+  })
+  it('writes node levels to SVG elements', () => {
+    const xml = new DOMParser().parseFromString(renderFishboneSvg(tree()), 'image/svg+xml')
+    const nodes = [...xml.querySelectorAll('[data-node-path]')]
+    for (const element of nodes) {
+      const path = element.getAttribute('data-node-path')!
+      expect(element.getAttribute('data-node-level')).toBe(
+        String(path ? path.split('.').length + 1 : 1)
+      )
+    }
+    expect(new Set(nodes.map((element) => element.tagName))).toEqual(new Set(['g', 'text']))
+    expect(new Set(nodes.map((element) => element.getAttribute('data-node-level')))).toEqual(
+      new Set(['1', '2', '3', '4'])
+    )
+  })
+  it('reports level alongside depth on click', async () => {
+    const nodeClick = vi.fn()
+    const wrapper = mount(FishboneDiagram, {
+      props: { data: tree(), nodeClick },
+      attachTo: document.body
+    })
+    for (const path of ['', '0', '1.0.0'])
+      await wrapper.find(`text[data-node-path="${path}"]`).trigger('click')
+    const payloads = wrapper.emitted('node-click')!.map((args) => (args as unknown[])[0])
+    expect(payloads).toMatchObject([
+      { level: 1, depth: 0 },
+      { level: 2, depth: 1 },
+      { level: 4, depth: 3 }
+    ])
+    expect(nodeClick.mock.calls.map(([info]) => info)).toEqual(payloads)
+    wrapper.unmount()
+  })
+  it.each(['单行标题', '多行标题测试'.repeat(8), '第一行\n第二行\n第三行'])(
+    'centers the standard fish head label block on the spine for %j',
+    (label) => {
+      const layout = layoutFishbone({ label })
+      const spine = layout.lines.find((line) => line.kind === 'spine')!
+      const text = layout.labels.at(-1)!
+      const center = text.y + (text.lines.length - 1) * text.size * 0.7 - text.size * 0.3
+      expect(center).toBeCloseTo(spine.y1)
+    }
+  )
 })
 
 describe('SVG anatomy styles', () => {

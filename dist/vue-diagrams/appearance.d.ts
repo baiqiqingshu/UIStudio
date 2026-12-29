@@ -15,8 +15,8 @@ export declare function fishHeadMetrics(style: FishboneAppearance['headStyle'], 
     width: number;
     minHeight: 240 | 160 | 108 | 184 | 230 | 260;
     textWidth: number;
-    textCenter: 0.465 | 0.445 | 0.5 | 0.4 | 0.36 | 0.43;
-    textY: 0.57 | 0.5 | 0.6 | 0.54;
+    textCenter: 0.465 | 0.5 | 0.445 | 0.4 | 0.36 | 0.43;
+    textY: 0.5 | 0.6 | 0.54;
     textHeightRatio: 0.3 | 0.4 | 0.36 | 0.52 | 0.74 | 0.8;
 };
 /** Same interpolation used by the painted rib and its cause attachments. */

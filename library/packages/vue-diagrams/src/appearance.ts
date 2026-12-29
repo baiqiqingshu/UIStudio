@@ -24,7 +24,7 @@ export const fishboneAppearanceOptions = {
 // Nominal width, minimum height, safe text width, center X/Y and usable height ratio.
 // The last three values are relative to the silhouette drawn by paintHead.
 const headProfiles = {
-  fish: [300, 160, 144, 0.465, 0.57, 0.3],
+  fish: [300, 160, 144, 0.465, 0.5, 0.3],
   slim: [300, 108, 158, 0.445, 0.5, 0.4],
   shark: [300, 184, 132, 0.4, 0.6, 0.36],
   roundfish: [340, 240, 158, 0.36, 0.5, 0.52],

@@ -1,6 +1,6 @@
 # @ui-studio/vue-diagrams
 
-Frontend Library Studio 的 Vue 3 图表库。鱼骨图提供十套预设和 PNG / JPEG / WebP / SVG 导出。安装 `ui-studio-vue-diagrams-1.5.4.tgz` 后按下例使用。
+Frontend Library Studio 的 Vue 3 图表库。鱼骨图提供十套预设和 PNG / JPEG / WebP / SVG 导出。安装 `ui-studio-vue-diagrams-1.6.0.tgz` 后按下例使用。
 
 同时提供 `FlowchartDiagram`，支持活动 / 判断、区域分组、正交箭头连线、按连接优化的自动布局与多列分拆。输入格式为 `{ version: 1, nodes, regions?, edges }`。完整数据接口文档见仓库 `docs/flowchart-data.md`，包内 `schema/flowchart.schema.json` 提供 JSON Schema，可通过 `@ui-studio/vue-diagrams/schema` 访问。
 
@@ -84,7 +84,19 @@ Vue `^3.5.0`，无需引入 CSS。支持 ESM、CommonJS、类型声明和浏览�
 
 默认拖拽移动、滚轮或双指缩放，双击复位。`:interactive="false"` 关闭交互。鱼骨图 Ref 可调用 `zoomTo(1.25)`、`resetView()`，监听 `view-change` 接收 `{ x, y, scale }`。视图变化不影响整图导出。
 
-点击鱼头、原因分类或原因节点（标签、卡片、骨刺与连接线）时，原生 `click` 事件冒泡触发节点回调。`@node-click` 与 `:node-click` 二选一。回调参数为 `FishboneNodeInfo`：`{ node, id?, label, path, role: 'head' | 'category' | 'cause', depth, parent, category }`，其中 `path` 是从根节点开始的索引路径，如 `[0, 2]`。拖动超过 5 像素不会触发点击，节点悬停时显示手型光标。
+点击鱼头、原因分类或原因节点（标签、卡片、骨刺与连接线）时，原生 `click` 事件冒泡触发节点回调。`@node-click` 与 `:node-click` 二选一。回调参数为 `FishboneNodeInfo`：`{ node, id?, label, path, role: 'head' | 'category' | 'cause', depth, level, parent, category }`，其中 `path` 是从根节点开始的索引路径，如 `[0, 2]`；`depth` 根为 0，`level` 为 `depth + 1`。SVG 节点元素带 `data-node-level`。拖动超过 5 像素不会触发点击，节点悬停时显示手型光标。
+
+### 层级配色与单节点颜色
+
+```ts
+const theme = { colorStrategy: 'level', levelColors: ['#194f89', '#12605e', '#924635', '#635391'] }
+const data = { label: '问题', children: [{ label: '原因', color: '#b42318' }] }
+```
+
+- `colorStrategy: 'branch'`（默认）按分类顺序循环 `branchColors`。`'level'` 让所有分支的同层节点同色：鱼头为第 1 层，分类第 2 层，原因从第 3 层起。
+- `levelColors` 依次对应第 1、2、3… 层，超出数量循环；省略时用 `branchColors`。
+- 优先级：节点 `color` > 层级色（仅 `level` 模式）> 原有分支与文字颜色。`color` 只作用于该节点的文字和连线、卡片、圆点，不向子节点继承。根节点颜色作用于鱼头文字、轮廓和细节，不改变主骨。
+- 颜色须为非空的本地颜色字符串，不接受 `url()`。
 
 `theme` 可独立覆盖六项 SVG 造型：
 
@@ -107,6 +119,6 @@ Ref：`getSvg(): string`、`exportImage(options): Promise<Blob>`、`download(opt
 
 也提供不依赖 DOM 的 `renderFishboneSvg(data, preset?, theme?)` 纯渲染函数，用于服务端；浏览器可用 `exportSvgImage` / `downloadSvgImage` 对生成的 SVG 做导出。
 
-数据节点 `{ id?: string, label: string, children?: FishboneNode[] }`。最多 500 节点、12 层，根问题最多 500 个 Unicode 码点，其他标签最多 120 个码点。CSS 颜色、字体族、字体大小、线宽、圆角、分支色均可覆盖。位图最大 32M 像素，超大图使用 SVG。
+数据节点 `{ id?: string, label: string, color?: string, children?: FishboneNode[] }`。最多 500 节点、12 层，根问题最多 500 个 Unicode 码点，其他标签最多 120 个码点。CSS 颜色、字体族、字体大小、线宽、圆角、分支色均可覆盖。位图最大 32M 像素，超大图使用 SVG。
 
 MIT License。

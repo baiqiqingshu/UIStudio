@@ -3,10 +3,12 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import {
   FishboneDiagram,
   fishboneThemes,
+  layoutFishbone,
   resolveTheme,
   TREE_LIMITS,
   type FishboneHandle,
   type FishboneNode,
+  type FishboneNodeInfo,
   type FishbonePreset,
   type FishboneTheme,
   type FishboneView
@@ -73,6 +75,33 @@ const data = ref<FishboneNode>({
     }
   ]
 })
+
+const selectedPath = ref<number[] | null>(null)
+watch(data, () => {
+  selectedPath.value = null
+})
+function nodeAt(path: number[]) {
+  return path.reduce((node, index) => node.children![index]!, data.value)
+}
+const selected = computed(() => {
+  const path = selectedPath.value
+  if (!path) return null
+  const node = nodeAt(path)
+  const layout = layoutFishbone(data.value, preset.value, theme.value)
+  const match = (item: { node?: { path: number[] } }) =>
+    item.node?.path.join('.') === path.join('.')
+  const color = node.color ?? layout.boxes.find(match)?.stroke ?? layout.lines.find(match)!.color
+  return { node, level: path.length + 1, color }
+})
+function onNodeClick(info: FishboneNodeInfo) {
+  selectedPath.value = info.path
+}
+function setNodeColor(event: Event) {
+  selected.value!.node.color = (event.currentTarget as HTMLInputElement).value
+}
+function resetNodeColor() {
+  delete selected.value!.node.color
+}
 
 const title = ref(data.value.label)
 const titleLength = computed(() => Array.from(title.value).length)
@@ -273,6 +302,7 @@ function download(format: 'svg' | 'png') {
               :preset="preset"
               :theme="theme"
               @view-change="onViewChange"
+              @node-click="onNodeClick"
             />
           </div>
           <span class="hint"><span class="long-hint">拖动平移，滚轮或</span>双指缩放</span>
@@ -281,6 +311,23 @@ function download(format: 'svg' | 'png') {
             <button type="button" :disabled="busy" @click="download('png')">下载 PNG</button>
           </div>
         </section>
+
+        <div v-if="selected" class="node-editor" role="group" aria-label="节点设置">
+          <strong>{{ selected.node.label }}</strong>
+          <span>第 {{ selected.level }} 层</span>
+          <label>
+            节点颜色
+            <input type="color" :value="selected.color" @input="setNodeColor" />
+          </label>
+          <button
+            type="button"
+            :disabled="selected.node.color === undefined"
+            @click="resetNodeColor"
+          >
+            恢复默认
+          </button>
+          <button type="button" @click="selectedPath = null">关闭</button>
+        </div>
 
         <div class="copies" role="group" aria-label="复制样式、源码或图表内容">
           <button type="button" :disabled="busy" @click="copy('带面板示例')">复制带面板示例</button>
@@ -476,6 +523,34 @@ button.primary:hover:not(:disabled) {
 }
 .downloads {
   grid-area: downloads;
+}
+.node-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 10px 16px;
+  background: #fff;
+  border: 1px solid #d5dee5;
+  border-radius: 8px;
+}
+.node-editor strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.node-editor span {
+  margin-right: auto;
+  color: #596b7c;
+}
+.node-editor label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.node-editor input {
+  width: 48px;
+  padding: 3px;
 }
 .copies {
   flex-wrap: wrap;

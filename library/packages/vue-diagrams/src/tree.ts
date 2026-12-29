@@ -1,3 +1,4 @@
+import { isColor } from './themes'
 import type { FishboneNode } from './types'
 export const TREE_LIMITS = { nodes: 500, depth: 12, labelLength: 120, headLabelLength: 500 }
 export function validateTree(data: unknown): asserts data is FishboneNode {
@@ -17,6 +18,8 @@ export function validateTree(data: unknown): asserts data is FishboneNode {
     if (Array.from(node.label).length > limit) throw new Error(`${path}.label 最多 ${limit} 个字符`)
     if (node.id !== undefined && typeof node.id !== 'string')
       throw new Error(`${path}.id 必须是字符串`)
+    if (node.color !== undefined && !isColor(node.color))
+      throw new Error(`${path}.color 必须是非空的本地颜色字符串`)
     if (node.children !== undefined) {
       if (!Array.isArray(node.children)) throw new Error(`${path}.children 必须是数组`)
       node.children.forEach((child, i) => walk(child, depth + 1, `${path}.children[${i}]`))
